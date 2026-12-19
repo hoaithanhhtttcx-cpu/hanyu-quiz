@@ -10,7 +10,7 @@ Kiến trúc: trang tĩnh (không build) + một hàm `api/leaderboard.js` lưu 
 ## 0. Hiểu tình huống trước
 
 Hỏi nếu chưa rõ:
-- Dự án Vercel đã có chưa? Nối với repo GitHub `Nguyenthanh0511/hanyu-quiz` (tự deploy khi đẩy lên `main`) hay deploy bằng CLI?
+- Dự án Vercel đã có chưa? Nối với repo GitHub `hoaithanhhtttcx-cpu/hanyu-quiz` (tự deploy khi đẩy lên `main`) hay deploy bằng CLI?
 - Tài khoản Vercel có thể khác tài khoản GitHub: Vercel kết nối GitHub qua Login Connections; ở gói Hobby, tác giả commit phải là tài khoản GitHub đã nối với Vercel đó, nếu không deploy bị chặn.
 
 Agent KHÔNG tự đăng nhập Vercel, không tạo hay xem token, không đặt biến môi trường thay người dùng. Agent chuẩn bị code, đưa checklist, và kiểm tra bản đang chạy qua đường dẫn công khai nếu mạng cho phép.
