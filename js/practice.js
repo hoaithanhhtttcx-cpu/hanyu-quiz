@@ -49,10 +49,26 @@ function gateRender(){
     :'Giáo viên chưa mở bài nào để tự ôn. Trong giờ học, hãy vào phòng thi bằng mã giáo viên đưa (ô bên dưới).';
   if(!$('#teacher').classList.contains('hide'))gateTeacherRender();
 }
-/* Bấm Bắt đầu khi bài đang khoá: hỏi lại máy chủ (giáo viên có thể vừa mở), mở được thì vào bài luôn. */
+/* Bấm Bắt đầu khi bài đang khoá: hỏi lại máy chủ (giáo viên có thể vừa mở), mở được thì vào bài luôn,
+   không thì hiện thông báo. */
 function gateRetry(){
   show('home');
-  gateLoad().then(()=>{if(gateState(S.lesson)==='open')startQuiz();});
+  gateLoad().then(()=>{if(gateState(S.lesson)==='open')startQuiz();else gateDialog();});
+}
+function gateDialog(){
+  const st=gateState(S.lesson),L=LESSONS[S.lesson],name=L?L.title:'Bài '+S.lesson;
+  const [t,p]=st==='live'?['Bài này đang thi trên lớp',name+' đang có phòng thi. Hãy vào phòng bằng mã 4 số giáo viên đưa, hoặc quét mã QR trên màn hình. Phòng kết thúc rồi bạn mới tự ôn được bài này.']
+    :st==='error'?['Chưa kiểm tra được','Không kết nối được máy chủ để xem bài nào được mở. Thử lại sau giây lát.']
+    :['Bài này chưa được mở',name+' chưa được giáo viên mở để tự ôn. Trong giờ học, hãy vào phòng thi bằng mã 4 số giáo viên đưa.'];
+  $('#gateDlgT').textContent=t;$('#gateDlgP').textContent=p;
+  $('#gateDlgGo').classList.toggle('hide',st==='error');
+  $('#gateDlg').classList.remove('hide');
+  (st==='error'?$('#gateDlgX'):$('#gateDlgGo')).focus();
+}
+function gateDialogClose(toRoom){
+  $('#gateDlg').classList.add('hide');
+  if(toRoom){const i=$('#roomin');i.focus();try{i.scrollIntoView({block:'center'});}catch(e){}}
+  else $('#start').focus();
 }
 
 /* ---- Chế độ giáo viên ---- */

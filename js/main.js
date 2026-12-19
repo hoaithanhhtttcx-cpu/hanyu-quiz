@@ -28,6 +28,11 @@ $('#jHome').onclick=()=>{
   delete b.dataset.sure;liveLeave();
 };
 $('#mkroom').onclick=hostCreate;
+$('#listrooms').onclick=roomList;
+$('#gateDlgX').onclick=()=>gateDialogClose(false);
+$('#gateDlgGo').onclick=()=>gateDialogClose(true);
+$('#gateDlg').addEventListener('click',e=>{if(e.target.id==='gateDlg')gateDialogClose(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#gateDlg').classList.contains('hide'))gateDialogClose(false);});
 $('#resumeroom').onclick=()=>{const s=lsGet(HOST_KEY);if(s)hostOpen(s.code,s.key);};
 $('#hStart').onclick=()=>hostAct('start');
 $('#hReveal').onclick=()=>hostAct('reveal');

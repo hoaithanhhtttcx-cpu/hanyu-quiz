@@ -96,6 +96,28 @@ function call(handler, { method = 'GET', url = '/api/room', headers = {}, body }
   x = await get(code); assert.strictEqual(x.body.state, 'end'); assert.strictEqual(x.body.ranking[0].name, 'Lan'); assert.strictEqual(x.body.ranking[0].correct, 2);
   x = await post({ action: 'join', code, name: 'Muộn', pid: 'pid-muon-1' }); assert.strictEqual(x.code, 409, 'phòng đã kết thúc thì không vào được');
 
+  // Danh sách phòng đang mở, đóng phòng, mở phòng mới thì tự đóng phòng cũ
+  const adm = { 'x-admin-token': 'gv-123' };
+  const list = (headers = adm) => call(h, { url: '/api/room?list=1', headers });
+  x = await list({}); assert.strictEqual(x.code, 401, 'xem danh sách phòng cần mật khẩu');
+  x = await list(); assert.deepStrictEqual(x.body.rooms, [], 'phòng đã kết thúc không còn trong danh sách');
+  const c1 = (await post({ action: 'create', lesson: 16, limits }, adm)).body;
+  assert.deepStrictEqual(c1.closed, []);
+  await post({ action: 'join', code: c1.code, name: 'Hoa', pid: 'pid-hoa-1' });
+  x = await list(); assert.strictEqual(x.body.rooms.length, 1);
+  assert.deepStrictEqual(x.body.rooms[0], { code: c1.code, lesson: 16, state: 'lobby', qi: -1, total: 3, count: 1, created: now });
+  now += 1000;
+  const c2 = (await post({ action: 'create', lesson: 17, limits }, adm)).body;
+  assert.deepStrictEqual(c2.closed, [c1.code], 'mở phòng mới thì đóng phòng cũ');
+  x = await get(c1.code); assert.strictEqual(x.body.state, 'end', 'phòng cũ đã kết thúc (học sinh trong đó thấy kết quả)');
+  x = await list(); assert.deepStrictEqual(x.body.rooms.map(r => r.code), [c2.code]);
+  x = await post({ action: 'close', code: c2.code }); assert.strictEqual(x.code, 401, 'đóng phòng cần mật khẩu');
+  x = await post({ action: 'close', code: c2.code }, adm); assert.strictEqual(x.code, 200); assert.strictEqual(x.body.room.state, 'end');
+  x = await post({ action: 'close', code: c2.code }, adm); assert.strictEqual(x.code, 200, 'đóng hai lần không lỗi');
+  x = await post({ action: 'close', code: '0000' }, adm); assert.strictEqual(x.code, 404);
+  x = await list(); assert.deepStrictEqual(x.body.rooms, []);
+  assert.deepStrictEqual(await r.hgetall('live'), {}, 'không còn phòng nào khoá bài');
+
   x = await call(h, { method: 'PUT' }); assert.strictEqual(x.code, 405);
   x = await post({ action: 'xyz', code }); assert.strictEqual(x.code, 400);
   const broken = makeHandler(() => { throw new Error('boom'); });

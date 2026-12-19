@@ -165,7 +165,7 @@ function roomCardInit(){
   const sel=$('#rlesson');
   if(!sel.options.length)Object.keys(LESSONS).map(Number).sort((a,b)=>a-b).forEach(L=>{const o=el('option','',LESSONS[L].title);o.value=L;sel.append(o);});
   const api=boardMode==='api';
-  $('#mkroom').disabled=!api;
+  $('#mkroom').disabled=!api;$('#listrooms').classList.toggle('hide',!api);
   $('#roomMsg').textContent=api?'':'Phòng thi cần bản đã đưa lên Vercel (có Upstash). Bản đang mở chưa kết nối được máy chủ.';
   const saved=lsGet(HOST_KEY);
   $('#resumeroom').classList.toggle('hide',!(api&&saved&&saved.code));
@@ -179,8 +179,40 @@ async function hostCreate(){
   let r;try{r=await roomApi('POST',null,{action:'create',lesson:L,limits},{'x-admin-token':token});}catch(e){r={status:0,body:{}};}
   $('#mkroom').disabled=false;
   if(!r.ok){msg.textContent=r.status===401?'Mật khẩu chưa đúng.':r.status===403?'Máy chủ chưa đặt ADMIN_TOKEN.':'Không mở được phòng (mã '+r.status+').';return;}
-  msg.textContent='';lsSet(HOST_KEY,{code:r.body.code,key:r.body.hostKey});
+  msg.textContent='';$('#roomList').replaceChildren();lsSet(HOST_KEY,{code:r.body.code,key:r.body.hostKey});
   hostOpen(r.body.code,r.body.hostKey);
+  const closed=r.body.closed||[];
+  if(closed.length)$('#hMsg').textContent='Đã đóng phòng cũ: '+closed.join(', ')+'.';
+}
+/* Danh sách các phòng đang mở (cần mật khẩu giáo viên): quay lại phòng mở từ máy này, hoặc đóng phòng. */
+const ROOM_STATE={lobby:'Đang chờ',question:'Đang làm câu',reveal:'Đang hiện đáp án câu'};
+async function roomList(){
+  const token=$('#rtoken').value.trim(),msg=$('#roomMsg'),box=$('#roomList');
+  if(!token){msg.textContent='Nhập mật khẩu giáo viên trước.';$('#rtoken').focus();return;}
+  msg.textContent='Đang tải…';
+  let r;try{r=await roomApi('GET',{list:'1'},null,{'x-admin-token':token});}catch(e){r={status:0,body:{}};}
+  if(!r.ok){msg.textContent=r.status===401?'Mật khẩu chưa đúng.':'Không tải được danh sách phòng (mã '+r.status+').';return;}
+  const saved=lsGet(HOST_KEY);
+  if(saved&&saved.code&&!r.body.rooms.some(x=>x.code===saved.code)){lsSet(HOST_KEY,null);roomCardInit();}
+  msg.textContent=r.body.rooms.length?'':'Không có phòng nào đang mở.';
+  box.replaceChildren(...r.body.rooms.map(x=>{
+    const d=el('div','grow'),t=el('div'),L=LESSONS[x.lesson];
+    const st=ROOM_STATE[x.state]||x.state,q=x.state==='lobby'?'':' '+(x.qi+1)+'/'+x.total;
+    t.append(el('b','','Phòng '+x.code),el('div','note',(L?L.title:'Bài '+x.lesson)+' · '+st+q+' · '+x.count+' bạn'));
+    d.append(t);
+    if(saved&&saved.code===x.code){const b=el('button','btn small ghost','Quay lại');b.onclick=()=>hostOpen(saved.code,saved.key);d.append(b);}
+    const c=el('button','btn small ghost','Đóng');c.dataset.close=x.code;
+    c.onclick=async()=>{
+      if(!c.dataset.sure){c.dataset.sure='1';c.textContent='Bấm lần nữa';setTimeout(()=>{if(c.isConnected){c.removeAttribute('data-sure');c.textContent='Đóng';}},4000);return;}
+      c.disabled=true;
+      let q2;try{q2=await roomApi('POST',null,{action:'close',code:x.code},{'x-admin-token':token});}catch(e){q2={status:0};}
+      if(!q2.ok&&q2.status!==404){c.disabled=false;msg.textContent='Không đóng được phòng (mã '+q2.status+').';return;}
+      await roomList();
+      if(!/chưa đúng|Không tải/.test(msg.textContent))msg.textContent=('Đã đóng phòng '+x.code+'. '+msg.textContent).trim();
+      gateLoad();
+    };
+    d.append(c);return d;
+  }));
 }
 function hostOpen(code,key){
   HV.code=code;HV.key=key;HV.room=null;HV.on=true;HV.busy=false;

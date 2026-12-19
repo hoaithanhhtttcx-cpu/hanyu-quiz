@@ -131,7 +131,7 @@
   <h1>Chế độ giáo viên</h1>
   <div class="card" id="roomCard">
     <h2>Phòng thi trực tiếp</h2>
-    <p class="note" style="margin-top:0">Chọn bài và mở phòng, rồi chiếu mã QR lên slide. Học sinh quét mã, nhập tên và chờ. Bạn bấm Bắt đầu và chuyển từng câu, cả lớp làm cùng một câu một lúc.</p>
+    <p class="note" style="margin-top:0">Chọn bài và mở phòng, rồi chiếu mã QR lên slide. Học sinh quét mã, nhập tên và chờ. Bạn bấm Bắt đầu và chuyển từng câu, cả lớp làm cùng một câu một lúc. Mở phòng mới thì các phòng cũ còn mở sẽ tự đóng.</p>
     <label for="rlesson">Bài</label>
     <select id="rlesson"></select>
     <label for="rtoken">Mật khẩu giáo viên</label>
@@ -140,6 +140,8 @@
     <button class="btn" id="mkroom">Mở phòng</button>
     <button class="btn ghost hide" id="resumeroom" style="margin-top:8px"></button>
     <div class="note" id="roomMsg" aria-live="polite"></div>
+    <button class="btn small ghost" id="listrooms">Xem các phòng đang mở</button>
+    <div id="roomList"></div>
   </div>
   <div class="card" id="gateCard">
     <h2>Cho học sinh tự ôn</h2>
@@ -180,6 +182,15 @@
   <button class="btn ghost" id="back">Quay lại</button>
 </section>
 </main>
+
+<!-- Thông báo khi học sinh bấm Bắt đầu vào bài đang khoá -->
+<div id="gateDlg" class="dlg hide" role="dialog" aria-modal="true" aria-labelledby="gateDlgT" aria-describedby="gateDlgP">
+  <div class="card">
+    <h2 id="gateDlgT"></h2>
+    <p id="gateDlgP"></p>
+    <div class="row"><button class="btn ghost" id="gateDlgX">Đóng</button><button class="btn" id="gateDlgGo">Nhập mã phòng</button></div>
+  </div>
+</div>
 
 <!-- Thư viện tạo mã QR (chỉ dùng trong chế độ giáo viên) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>

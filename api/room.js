@@ -6,7 +6,10 @@
  *
  *   GET  /api/room?code=1234            -> trạng thái công khai (học sinh hỏi mỗi ~1,5 giây; CDN giữ 1 giây)
  *   GET  /api/room?code=1234&host=1     -> trạng thái cho giáo viên (danh sách tên, số bạn đã trả lời); header x-host-key
- *   POST /api/room {action:'create', lesson, limits:[giây mỗi câu]}   header x-admin-token = ADMIN_TOKEN -> {code, hostKey}
+ *   GET  /api/room?list=1               -> các phòng đang mở {rooms:[{code, lesson, state, qi, total, count, created}]}; header x-admin-token
+ *   POST /api/room {action:'create', lesson, limits:[giây mỗi câu]}   header x-admin-token = ADMIN_TOKEN -> {code, hostKey, closed}
+ *        Mở phòng mới thì tự đóng mọi phòng cũ còn mở (closed: mã các phòng vừa đóng).
+ *   POST /api/room {action:'close', code}                             header x-admin-token -> đóng (kết thúc) một phòng
  *   POST /api/room {action:'join', code, name, pid}                   -> {me, room}
  *   POST /api/room {action:'answer', code, name, pid, qi, ok}         -> {pts, bonus, score, streak}
  *   POST /api/room {action:'start'|'reveal'|'next'|'end', code, qi}   header x-host-key
@@ -89,9 +92,29 @@ function makeHandler(getRedis, clock) {
         ? redis.hdel(LIVE, room.code)
         : redis.hset(LIVE, { [room.code]: JSON.stringify({ lesson: room.lesson, exp: now + TTL * 1000 }) });
       const save = async (room, now) => { await redis.set(rk(room.code), JSON.stringify(room), { ex: TTL }); await markLive(room, now); };
+      /* Các phòng đang mở, theo hash "live"; dọn luôn mục đã hết hạn hoặc không còn phòng. */
+      const openRooms = async (now) => {
+        const h = (await redis.hgetall(LIVE)) || {}, out = [], stale = [];
+        for (const code of Object.keys(h)) {
+          const x = parseJSON(h[code]), room = x && x.exp > now ? await load(code) : null;
+          if (room && room.state !== 'end') out.push(room); else stale.push(code);
+        }
+        if (stale.length) await redis.hdel(LIVE, ...stale);
+        return out;
+      };
 
       if (req.method === 'GET') {
-        const q = query(req), code = getCode(q.get('code'));
+        const q = query(req);
+        if (q.get('list') === '1') {
+          if (!adminOk(req)) return res.status(401).json({ ok: false, error: 'token' });
+          const rooms = await openRooms(nowMs());
+          const out = [];
+          for (const r of rooms) out.push({ code: r.code, lesson: r.lesson, state: r.state, qi: r.qi, total: r.limits.length,
+            count: (await redis.hlen(pk(r.code))) || 0, created: r.created });
+          out.sort((a, b) => b.created - a.created);
+          return res.status(200).json({ ok: true, rooms: out });
+        }
+        const code = getCode(q.get('code'));
         if (!code) return res.status(400).json({ ok: false, error: 'code' });
         const room = await load(code);
         if (!room) return res.status(404).json({ ok: false, error: 'room' });
@@ -128,13 +151,30 @@ function makeHandler(getRedis, clock) {
           const code = String(1000 + crypto.randomInt(9000));
           const room = { code, lesson, limits, state: 'lobby', qi: -1, qStart: 0, qEnd: 0, hostHash: sha(hostKey), created: now };
           const r = await redis.set(rk(code), JSON.stringify(room), { nx: true, ex: TTL });
-          if (r) { await markLive(room, now); return res.status(200).json({ ok: true, code, hostKey, room: pub(room, now) }); }
+          if (r) {
+            await markLive(room, now);
+            const closed = [];   // mở phòng mới thì đóng các phòng cũ còn mở
+            for (const old of await openRooms(now)) {
+              if (old.code === code) continue;
+              old.state = 'end'; await save(old, now); closed.push(old.code);
+            }
+            return res.status(200).json({ ok: true, code, hostKey, closed, room: pub(room, now) });
+          }
         }
         return res.status(503).json({ ok: false, error: 'busy' });
       }
 
       const code = getCode(b.code);
       if (!code) return res.status(400).json({ ok: false, error: 'code' });
+
+      if (b.action === 'close') {
+        if (!adminOk(req)) return res.status(401).json({ ok: false, error: 'token' });
+        const old = await load(code);
+        if (!old) { await redis.hdel(LIVE, code); return res.status(404).json({ ok: false, error: 'room' }); }
+        if (old.state !== 'end') { old.state = 'end'; await save(old, now); }
+        return res.status(200).json({ ok: true, room: pub(old, now) });
+      }
+
       const room = await load(code);
       if (!room) return res.status(404).json({ ok: false, error: 'room' });
 

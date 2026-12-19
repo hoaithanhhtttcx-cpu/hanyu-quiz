@@ -33,6 +33,10 @@ label{display:block;font-weight:600;margin:12px 0 6px}
 .grow>div{flex:1;min-width:0}
 .grow .note{margin:2px 0 0}
 .grow .btn{flex:none}
+.dlg{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(20,16,12,.55)}
+.dlg .card{width:100%;max-width:420px;margin:0;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.dlg p{margin:4px 0 16px;font-size:16px}
+.dlg .row .ghost{flex:.6}
 .hide{display:none!important}
 .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
 .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px}

@@ -184,6 +184,9 @@ function play(p, L, name, how) {          // how: 'right' | 'first'
   chk('khoá: bài mới mặc định khoá, ghi rõ trên nút bài', S1.$$('[data-l] .lk').every(x => /Đang khoá/.test(x.textContent)));
   S1.$('#name').value = 'Hoa'; S1.$('#start').click(); await sleep(100);
   chk('khoá: bấm Bắt đầu không vào bài, chỉ cách vào phòng thi', S1.vis('home') && /chưa mở bài nào/.test(S1.$('#startMsg').textContent));
+  chk('khoá: hiện popup "chưa được mở", có nút Nhập mã phòng', S1.vis('gateDlg') && /chưa được mở/.test(S1.$('#gateDlgT').textContent) && /Bài 16/.test(S1.$('#gateDlgP').textContent) && !S1.$('#gateDlgGo').classList.contains('hide'));
+  S1.$('#gateDlgGo').click();
+  chk('khoá: bấm Nhập mã phòng thì đóng popup, con trỏ vào ô mã phòng', !S1.vis('gateDlg') && S1.d.activeElement === S1.$('#roomin'));
   const T3 = await open(win3);
   T3.$('#toTeacher').click(); await sleep(100);
   const gbtn = L => T3.$('#gateRows [data-gl="' + L + '"]');
@@ -201,7 +204,9 @@ function play(p, L, name, how) {          // how: 'right' | 'first'
   S1.w.eval('stopTimer()'); S1.$('#home2').click();
   chk('khoá: Bài 17 vẫn khoá', /Đang khoá/.test(S1.$('[data-l="17"] .lk').textContent) && !S1.$('[data-l="16"] .lk').textContent);
   S1.$$('[data-l]').find(b => b.dataset.l === '17').click(); S1.$('#start').click(); await sleep(100);
-  chk('khoá: chọn Bài 17 thì không vào được', S1.vis('home') && /Bài này đang khoá/.test(S1.$('#startMsg').textContent));
+  chk('khoá: chọn Bài 17 thì không vào được', S1.vis('home') && /Bài này đang khoá/.test(S1.$('#startMsg').textContent) && S1.vis('gateDlg'));
+  S1.d.dispatchEvent(new S1.w.KeyboardEvent('keydown', { key: 'Escape' }));
+  chk('khoá: phím Esc đóng popup', !S1.vis('gateDlg'));
   // Giáo viên mở phòng thi Bài 16: Bài 16 tự khoá
   T3.$('#rlesson').value = '16'; T3.$('#mkroom').click();
   await until(() => T3.vis('host') && /^\d{4}$/.test(T3.$('#hCode').textContent));
@@ -209,6 +214,9 @@ function play(p, L, name, how) {          // how: 'right' | 'first'
   await refresh(S1);
   S1.$$('[data-l]').find(b => b.dataset.l === '16').click(); S1.$('#start').click(); await sleep(100);
   chk('khoá: đang có phòng thi Bài 16 thì Bài 16 tự khoá', S1.vis('home') && /Đang thi trên lớp/.test(S1.$('[data-l="16"] .lk').textContent));
+  chk('khoá: popup ghi "đang thi trên lớp"', S1.vis('gateDlg') && /đang thi trên lớp/.test(S1.$('#gateDlgT').textContent));
+  S1.$('#gateDlgX').click();
+  chk('khoá: bấm Đóng thì tắt popup', !S1.vis('gateDlg'));
   // Rời phòng: phải bấm hai lần; vào lại cùng tên vẫn được (không bị báo trùng tên)
   const A3 = await open(win3, '?room=' + code3);
   await until(() => !A3.$('#jGo').disabled);
@@ -229,6 +237,23 @@ function play(p, L, name, how) {          // how: 'right' | 'first'
   T3.$('#hEndBtn').click(); T3.$('#hEndBtn').click(); await sleep(150);
   await refresh(S1);
   chk('khoá: kết thúc phòng thì Bài 16 mở lại cho tự ôn', !S1.$('[data-l="16"] .lk').textContent);
+  // Mở phòng mới thì phòng cũ tự đóng; giáo viên xem và đóng được các phòng đang mở
+  const openRoom = async L => { T3.$('#hBack').click(); T3.$('#rlesson').value = String(L); const old = T3.$('#hCode').textContent;
+    T3.$('#mkroom').click(); await until(() => T3.vis('host') && T3.$('#hCode').textContent !== old); return T3.$('#hCode').textContent; };
+  const rA = await openRoom(17), rB = await openRoom(16);
+  chk('phòng cũ: mở phòng mới thì báo đã đóng phòng cũ', T3.$('#hMsg').textContent.includes('Đã đóng phòng cũ: ' + rA));
+  await refresh(S1);
+  chk('phòng cũ: Bài 17 hết khoá vì phòng cũ đã đóng, Bài 16 đang thi', /Đang khoá/.test(S1.$('[data-l="17"] .lk').textContent) && /Đang thi/.test(S1.$('[data-l="16"] .lk').textContent));
+  T3.$('#hBack').click(); T3.$('#listrooms').click(); await until(() => T3.$$('#roomList .grow').length > 0);
+  const rows = T3.$$('#roomList .grow');
+  chk('phòng cũ: danh sách chỉ còn phòng mới, có nút Quay lại và Đóng', rows.length === 1 && rows[0].textContent.includes('Phòng ' + rB) && /Quay lại/.test(rows[0].textContent));
+  const closeBtn = T3.$('#roomList [data-close="' + rB + '"]');
+  closeBtn.click(); await sleep(50);
+  chk('phòng cũ: bấm Đóng một lần thì hỏi lại', /Bấm lần nữa/.test(closeBtn.textContent) && T3.$$('#roomList .grow').length === 1);
+  closeBtn.click(); await until(() => /Đã đóng phòng/.test(T3.$('#roomMsg').textContent));
+  chk('phòng cũ: đóng xong danh sách trống', /Đã đóng phòng .*Không có phòng nào đang mở/.test(T3.$('#roomMsg').textContent) && T3.$$('#roomList .grow').length === 0 && T3.$('#resumeroom').classList.contains('hide'));
+  await refresh(S1);
+  chk('phòng cũ: đóng phòng thì Bài 16 hết khoá "đang thi"', !S1.$('[data-l="16"] .lk').textContent);
   chk('khoá: không lỗi script', S1.errs.length === 0 && T3.errs.length === 0 && A3.errs.length === 0);
   [S1, T3, A3].forEach(p => p.w.close());
 

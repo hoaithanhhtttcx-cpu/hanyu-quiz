@@ -127,7 +127,9 @@ Chơi cả lớp cùng lúc kiểu Kahoot. Cần bản đã deploy lên Vercel c
 5. Học sinh trả lời xong thì chờ. Khi hết giờ hoặc mọi bạn đã trả lời, đáp án tự hiện (hoặc giáo viên bấm **Hiện đáp án** sớm): máy học sinh hiện đúng/sai, giải thích và thứ hạng; màn hình giáo viên hiện đáp án và top 5.
 6. Giáo viên bấm **Câu tiếp**. Hết câu cuối là bảng kết quả cả phòng có bục top 3; học sinh xem điểm, hạng và các câu cần ôn.
 
-Học sinh tải lại trang vẫn vào lại được phòng với tên cũ; giáo viên tải lại trang thì vào Chế độ giáo viên, bấm "Quay lại phòng đang mở". Phòng tự hết hạn sau 6 giờ. Cách tự làm cũ (chọn bài, làm theo tốc độ riêng) vẫn giữ để ôn ở nhà, nhưng bị khoá theo mục "Khoá tự ôn" bên dưới.
+Học sinh tải lại trang vẫn vào lại được phòng với tên cũ; giáo viên tải lại trang thì vào Chế độ giáo viên, bấm "Quay lại phòng đang mở". Phòng tự hết hạn sau 6 giờ.
+
+Mở phòng mới thì mọi phòng cũ còn mở tự đóng (học sinh còn trong phòng cũ thấy màn hình kết quả). Nút **Xem các phòng đang mở** (cần mật khẩu) liệt kê các phòng chưa kết thúc: **Quay lại** phòng mở từ máy này, hoặc **Đóng** phòng (bấm hai lần). Cách tự làm cũ (chọn bài, làm theo tốc độ riêng) vẫn giữ để ôn ở nhà, nhưng bị khoá theo mục "Khoá tự ôn" bên dưới.
 
 Nút rời phòng: ở bước nhập tên ghi "Nhầm phòng? Về trang đầu" (cho bạn quét nhầm mã). Đã vào phòng thì ghi "Rời phòng" và phải bấm hai lần mới rời, tránh chạm nhầm. Rời phòng xong, tải lại trang không tự vào lại; mở lại đúng phòng với cùng tên thì vẫn giữ điểm.
 
@@ -136,6 +138,7 @@ Nút rời phòng: ở bước nhập tên ghi "Nhầm phòng? Về trang đầu
 Để học sinh không xem trước câu hỏi trước giờ thi, chế độ tự làm ở trang đầu bị khoá theo ba quy tắc:
 
 1. Bài mới mặc định **khoá**: học sinh chỉ làm được trong phòng thi giáo viên mở.
+   Học sinh bấm **Bắt đầu** vào bài đang khoá thì hiện popup giải thích (bài chưa được mở, hoặc đang thi trên lớp) kèm nút **Nhập mã phòng**.
 2. Giáo viên vào **Chế độ giáo viên**, mục **Cho học sinh tự ôn**, nhập mật khẩu (`ADMIN_TOKEN`) và bấm **Mở cho tự ôn** / **Khoá lại** cho từng bài. Máy học sinh cập nhật sau khoảng 15 giây, hoặc ngay khi bấm Bắt đầu.
 3. Bài đang có phòng thi thì **tự khoá** tới khi phòng kết thúc (hoặc hết hạn 6 giờ), kể cả khi đã mở cho tự ôn. Phòng kết thúc thì bài trở lại trạng thái giáo viên đã chọn.
 
@@ -158,7 +161,9 @@ Dữ liệu: hash Redis `practice` (bài đã mở) và hash `live` (mã phòng 
 | --- | --- |
 | `GET ?code=1234` | Trạng thái công khai (bài, câu đang làm, giờ bắt đầu/hết giờ, số người; khi hiện đáp án thì kèm bảng xếp hạng). CDN giữ 1 giây, nên cả lớp hỏi mỗi 1,5 giây cũng chỉ tốn khoảng một lần gọi Redis mỗi giây. |
 | `GET ?code=1234&host=1` | Cho giáo viên: danh sách tên, số bạn đã trả lời. Header `x-host-key`. |
-| `POST {action:'create'}` | Mở phòng; cần `x-admin-token`. Trả mã phòng và khoá điều khiển (lưu trên máy giáo viên). |
+| `GET ?list=1` | Các phòng đang mở (mã, bài, trạng thái, số người). Header `x-admin-token`. |
+| `POST {action:'create'}` | Mở phòng; cần `x-admin-token`. Trả mã phòng, khoá điều khiển (lưu trên máy giáo viên) và `closed`: các phòng cũ vừa được tự đóng. |
+| `POST {action:'close', code}` | Đóng (kết thúc) một phòng; cần `x-admin-token`, không cần khoá điều khiển. |
 | `POST {action:'join'}` / `{action:'answer'}` | Học sinh vào phòng / trả lời (mỗi câu một lần, trong giờ). |
 | `POST {action:'start'│'reveal'│'next'│'end'}` | Giáo viên điều khiển; header `x-host-key`. |
 
