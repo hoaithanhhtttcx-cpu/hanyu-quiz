@@ -20,6 +20,15 @@ npm install
 npm test
 ```
 
+Kiểm tra dữ liệu câu hỏi (số câu, định dạng, chỗ ghi cứng danh sách bài) và chụp màn hình cỡ điện thoại:
+
+```bash
+npm run check                 # node scripts/check-lessons.js; thêm --print 17 để in cả bài
+npm run shots -- 17           # cần Playwright, ảnh lưu ở shots/
+```
+
+Skill cho Claude Code nằm trong `.claude/skills/`: `/project-status`, `/add-lesson`, `/edit-questions`, `/review-lesson`, `/verify`, `/deploy`.
+
 ## Cấu trúc thư mục
 
 ```
