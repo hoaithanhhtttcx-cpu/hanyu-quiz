@@ -4,7 +4,12 @@ Trang quiz chạy trên điện thoại cho lớp tiếng Trung: học sinh qué
 
 Hiện có bài 16 (存现句, 越来越 / 越……越……) và bài 17 (把字句).
 
-Trang chạy phía trình duyệt, không cần build. Chỉ bảng xếp hạng chung cần một hàm nhỏ trên Vercel (thư mục `api/`).
+Hai cách chơi:
+
+- **Phòng thi trực tiếp** (trên lớp, kiểu Kahoot): giáo viên chọn bài, mở phòng và chiếu mã QR; học sinh quét mã, nhập tên rồi chờ. Giáo viên bấm Bắt đầu và chuyển từng câu, cả lớp làm cùng một câu một lúc, xem đáp án và thứ hạng sau mỗi câu. Xem mục [Phòng thi trực tiếp](#phòng-thi-trực-tiếp-giáo-viên-chuyển-từng-câu).
+- **Tự làm** (ôn ở nhà): học sinh mở trang, tự chọn bài, làm theo tốc độ riêng, kết quả lên bảng xếp hạng chung.
+
+Trang chạy phía trình duyệt, không cần build. Bảng xếp hạng chung và phòng thi cần hai hàm nhỏ trên Vercel (thư mục `api/`) cùng Upstash Redis.
 
 ## Chạy thử trên máy
 
@@ -71,7 +76,10 @@ LESSONS[18]={title:'Bài 18 · …',qs:mix([
 ```
 
 2. Thêm `<script src="js/data/lesson18.js"></script>` vào `index.html`, sau `lesson17.js`.
-3. Thêm một nút chọn bài trong `index.html` (copy nút bài 17, đổi `data-l="18"`), và thêm `[16,17]` thành `[16,17,18]` ở `js/leaderboard.js`, `js/teacher.js`.
+3. Thêm một nút chọn bài trong `index.html` (copy nút bài 17, đổi `data-l="18"`) và nút `data-tl="18"` ở bảng xếp hạng của chế độ giáo viên; đổi `[16,17]` thành `[16,17,18]` ở `js/leaderboard.js`, `js/teacher.js`, `tests/smoke.js`.
+4. Chạy `npm run check`: mục "Danh sách bài ở các file chưa khớp" chỉ ra chỗ nào còn quên. Ô chọn bài của phòng thi tự lấy mọi bài đã nạp, không cần sửa.
+
+Với Claude Code, skill `/add-lesson 18` làm các bước trên (soạn câu, nối bài, kiểm tra).
 
 Quy ước dữ liệu:
 
@@ -87,6 +95,7 @@ Quy ước dữ liệu:
 - Hết giờ hoặc sai: 0 điểm, chuỗi đứt.
 - Giới hạn thời gian: trắc nghiệm 20 giây, điền từ 15 giây, sửa câu sai 25 giây, sắp xếp câu 45 giây.
 - Xếp hạng: điểm giảm dần, bằng điểm thì ai tổng thời gian ít hơn xếp trên. Mỗi tên chỉ tính kết quả tốt nhất.
+- Trong phòng thi: cùng cách tính, nhưng thời gian đo bằng đồng hồ máy chủ, tính từ lúc câu bắt đầu (sau 3 giây chuẩn bị). Không kịp trả lời thì 0 điểm và đứt chuỗi. Bằng điểm thì xét tổng thời gian của các câu trả lời đúng.
 
 ## Bảng xếp hạng: các lớp dữ liệu
 
