@@ -7,7 +7,7 @@
  * Cần Playwright và Chromium (đã có sẵn trong môi trường cloud của Claude Code;
  * trên máy riêng: npm i -D playwright && npx playwright install chromium).
  * Trang mở qua file://, nên không có API: bảng xếp hạng chạy ở chế độ "trên máy".
- * Chụp: trang đầu, câu đầu tiên của mỗi dạng (trước và sau khi trả lời), kết quả, chế độ giáo viên,
+ * Chụp: trang đầu, câu đầu tiên của mỗi dạng (trước và sau khi trả lời), kết quả, trang giáo viên (giao-vien/),
  * cả chế độ sáng và tối. In ra lỗi script và chỗ bị tràn ngang (nếu có).
  */
 const path = require('path');
@@ -51,9 +51,8 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     }
     await page.waitForTimeout(300);
     await shot('04-ket-qua');
-    await page.click('#home2');
-    await page.click('#toTeacher');
-    await page.waitForTimeout(200);
+    await page.goto(URL.replace(/index\.html$/, 'giao-vien/index.html'));   // trang giáo viên: qua file:// thì chạy chế độ "trên máy", không cần đăng nhập
+    await page.waitForTimeout(300);
     await shot('05-giao-vien');
     await ctx.close();
   }

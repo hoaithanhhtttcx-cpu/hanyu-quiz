@@ -5,7 +5,7 @@
  *
  *   GET    /api/leaderboard?lesson=16   -> {ok, lesson, rows:[{id,name,score,time,correct}]}
  *   POST   /api/leaderboard             -> body {id,lesson,name,score,time,correct}; mỗi tên chỉ giữ kết quả tốt nhất
- *   DELETE /api/leaderboard?lesson=16   -> xoá bảng; cần header x-admin-token trùng biến môi trường ADMIN_TOKEN
+ * Xoá bảng của một bài nằm ở api/admin.js (giáo viên đăng nhập), dùng hàm clear() bên dưới.
  *
  * Dữ liệu: một hash Redis cho mỗi bài, khoá "lb:<bài>", trường là tên viết thường, giá trị là JSON.
  * Hết hạn sau 30 ngày kể từ lần ghi cuối.
@@ -15,7 +15,6 @@
  *
  * Lưu ý: điểm do trình duyệt tính và gửi lên, nên API chỉ kiểm tra tính hợp lý, không chống gian lận triệt để.
  */
-const crypto = require('crypto');
 
 const MIN_LESSON = 13, MAX_LESSON = 25;
 const MAX_Q = 20;
@@ -56,12 +55,12 @@ function validate(b) {
   if (time < MIN_TIME || time > MAX_TIME) return { error: 'time' };
   return { entry: { id, lesson, name, score, time, correct, ts: Date.now() } };
 }
-function adminOk(req) {
-  const want = process.env.ADMIN_TOKEN || '';
-  const got = String(req.headers['x-admin-token'] || '');
-  if (!want || !got) return false;
-  const a = Buffer.from(want), b = Buffer.from(got);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+/* Xoá bảng của một bài (gọi từ api/admin.js). Trả mã lỗi hoặc null. */
+async function clear(redis, lesson) {
+  lesson = parseInt(lesson, 10);
+  if (!(lesson >= MIN_LESSON && lesson <= MAX_LESSON)) return 'lesson';
+  await redis.del(key(lesson));
+  return null;
 }
 function readBody(req) {
   let b = req.body;
@@ -94,15 +93,7 @@ function makeHandler(getRedis) {
         await redis.expire(k, TTL);
         return res.status(200).json({ ok: true, saved: true });
       }
-      if (req.method === 'DELETE') {
-        if (!process.env.ADMIN_TOKEN) return res.status(403).json({ ok: false, error: 'chua-cau-hinh-ADMIN_TOKEN' });
-        if (!adminOk(req)) return res.status(401).json({ ok: false, error: 'token' });
-        const lesson = getLesson(req);
-        if (!lesson) return res.status(400).json({ ok: false, error: 'lesson' });
-        await redis.del(key(lesson));
-        return res.status(200).json({ ok: true });
-      }
-      res.setHeader('Allow', 'GET, POST, DELETE');
+      res.setHeader('Allow', 'GET, POST');
       return res.status(405).json({ ok: false, error: 'method' });
     } catch (err) {
       return res.status(500).json({ ok: false, error: 'server' });
@@ -119,3 +110,4 @@ function realRedis() {
 module.exports = makeHandler(realRedis);
 module.exports.makeHandler = makeHandler;
 module.exports.validate = validate;
+module.exports.clear = clear;

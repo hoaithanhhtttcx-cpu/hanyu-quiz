@@ -23,7 +23,7 @@ npm test             # = check-lessons + tests/smoke.js (jsdom, chơi trọn cá
 node scripts/screenshot.js <bài> <thư mục ảnh>
 ```
 
-Mặc định bài 16 và thư mục `shots/` (đã có trong `.gitignore`). Trong phiên cloud, nên đặt thư mục ảnh vào scratchpad để không lẫn vào repo. Script mở `index.html` qua `file://` trên khung iPhone 13, chế độ sáng và tối; chơi hết bài (cố ý sai vài câu); chụp trang đầu, câu đầu tiên của mỗi dạng (trước, sau khi xếp, sau phản hồi), kết quả, chế độ giáo viên; báo lỗi script và chỗ tràn ngang.
+Mặc định bài 16 và thư mục `shots/` (đã có trong `.gitignore`). Trong phiên cloud, nên đặt thư mục ảnh vào scratchpad để không lẫn vào repo. Script mở `index.html` qua `file://` trên khung iPhone 13, chế độ sáng và tối; chơi hết bài (cố ý sai vài câu); chụp trang đầu, câu đầu tiên của mỗi dạng (trước, sau khi xếp, sau phản hồi), kết quả, trang giáo viên (`giao-vien/index.html`, chế độ trên máy); báo lỗi script và chỗ tràn ngang.
 
 Script chặn thư viện QR từ cdnjs, nên màn hình giáo viên luôn hiện dòng "Không tạo được mã QR" và hiện đang báo tràn ngang ở chỗ đó (khối `#qr` tràn khi chứa thông báo). Đây là lỗi giao diện thật lúc mất mạng, đã biết; chỉ coi là lỗi mới nếu chỗ tràn xuất hiện ở màn hình khác.
 

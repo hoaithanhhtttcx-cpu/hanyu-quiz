@@ -33,15 +33,14 @@ Quy tắc soạn (vi phạm là học sinh bị chấm sai oan):
 - `od`: mảng từ theo thứ tự ĐÚNG, không có dấu câu cuối (trang tự thêm 。). Thử mọi cách xếp hợp lý khác: nếu còn cách đúng ngữ pháp, hoặc gộp từ để khoá trật tự, hoặc liệt kê chuỗi ghép được chấp nhận trong tham số thứ tư `alts` (chuỗi các ô nối liền, không dấu câu). Ô từ lặp lại (như 越 … 越) là chỗ hay sinh nhiều đáp án.
 - Không lặp câu giữa các bài; chủ đề câu gần gũi sinh viên (lớp học, ký túc xá, đi chơi, mua sắm).
 
-## 2. Nối bài vào trang (đủ cả 6 chỗ)
+## 2. Nối bài vào trang
 
-1. `index.html`: thêm `<script src="js/data/lessonN.js"></script>` sau script bài lớn nhất đang có, trước `js/util.js`.
+1. `index.html`: thêm `<script src="js/data/lessonN.js"></script>` sau script bài lớn nhất đang có, trước `js/util.js`. `giao-vien/index.html`: thêm `<script src="../js/data/lessonN.js"></script>` ở chỗ tương ứng.
 2. `index.html`, màn hình trang đầu: thêm nút `<button class="lesson" data-l="N" aria-pressed="false"><b>Bài N · …</b><span>mô tả ngắn</span></button>` theo thứ tự số bài.
-3. `index.html`, màn hình giáo viên: thêm nút `data-tl="N"` vào hàng nút bảng xếp hạng.
+3. (Trang giáo viên tự tạo nút bảng xếp hạng, ô chọn bài phòng thi và danh sách tự ôn từ `LESSONS`, không cần sửa.)
 4. `index.html` `<title>`: cập nhật khoảng bài (ví dụ "Bài 16–18").
 5. `js/leaderboard.js`: thêm `N:[]` vào `DBROWS` và N vào mảng `[...].forEach` trong `initDB`.
-6. `js/teacher.js`: thêm N vào mảng `[...].includes(L)` trong `addCode`.
-7. `tests/smoke.js`: thêm N vào `for (const L of [...])`.
+6. `tests/smoke.js`: thêm N vào `for (const L of [...])`.
 
 (Nếu người dùng đồng ý, có thể gom danh sách bài về một chỗ như `Object.keys(LESSONS)` để lần sau khỏi sửa nhiều nơi; làm thì làm riêng, hỏi trước.)
 

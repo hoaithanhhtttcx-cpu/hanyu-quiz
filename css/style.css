@@ -70,7 +70,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.me td{font-weight:700;background:var(--soft)}
 .note{font-size:13px;color:var(--mute);margin:8px 0}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:8px 10px;border-radius:8px;word-break:break-all;font-size:14px}
-#qr{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:max-content;margin:8px auto}
+#qr{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:max-content;max-width:100%;box-sizing:border-box;margin:8px auto}
+#qr .note{color:#555;text-align:center}
 .miss{border-top:1px solid var(--line);padding:8px 0;font-size:15px}
 .miss b{font-size:17px}
 .sent{font-size:24px;padding:10px 14px;background:var(--badbg);border:1.5px solid var(--bad);border-radius:10px;margin:8px 0}

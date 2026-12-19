@@ -16,7 +16,8 @@ Người dùng là giáo viên dạy tiếng Trung giản thể cho sinh viên c
 - Thang độ khó 4 mức: xem `docs/DIFFICULTY.md`. Chưa cài vào code.
 - Bảng xếp hạng chung: Vercel + Upstash (`api/leaderboard.js`).
 - Phòng thi trực tiếp kiểu Kahoot (`api/room.js`, `js/live.js`): giáo viên chọn bài, mở phòng, chiếu QR; học sinh vào phòng, nhập tên, chờ; giáo viên bấm Bắt đầu và chuyển TỪNG CÂU (cả lớp cùng một câu). Cách tự làm cũ vẫn giữ để ôn ở nhà.
-- Khoá tự ôn (`api/practice.js`, `js/practice.js`): bài mới mặc định khoá, giáo viên mở từng bài trong chế độ giáo viên, bài đang có phòng thi tự khoá tới khi phòng kết thúc. Chỉ là khoá giao diện: câu hỏi vẫn nằm trong JS công khai (xem README mục "Khoá tự ôn").
+- Khoá tự ôn (`api/practice.js`, `js/practice.js`): bài mới mặc định khoá, giáo viên mở từng bài ở trang giáo viên, bài đang có phòng thi tự khoá tới khi phòng kết thúc. Chỉ là khoá giao diện: câu hỏi vẫn nằm trong JS công khai (xem README mục "Khoá tự ôn").
+- Trang giáo viên tách riêng ở `/giao-vien` (`giao-vien/index.html`, `api/admin.js`), đăng nhập bằng tài khoản riêng lưu trong Upstash (mật khẩu băm scrypt, cookie phiên HttpOnly). Nhiều giáo viên dùng chung được: mỗi phòng thi thuộc tài khoản đã mở, vai trò quản trị quản lý tài khoản. `ADMIN_TOKEN` chỉ còn dùng để tạo tài khoản quản trị đầu tiên và khôi phục mật khẩu quản trị. Trang học sinh không còn lối vào phần giáo viên.
 
 ## Việc chưa làm
 

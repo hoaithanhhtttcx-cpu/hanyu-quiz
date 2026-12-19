@@ -27,7 +27,6 @@
     <label for="roomin" style="margin-top:0">Vào phòng thi của lớp (mã 4 số giáo viên đưa)</label>
     <div class="row"><input type="text" id="roomin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Ví dụ: 4821"><button class="btn small" id="roomgo" style="flex:none">Vào phòng</button></div>
   </div>
-  <button class="link" id="toTeacher">Chế độ giáo viên (mã QR, bảng xếp hạng)</button>
 </section>
 
 <!-- QUIZ -->
@@ -87,100 +86,7 @@
   <button class="link" id="jHome">Rời phòng, về trang đầu</button>
 </section>
 
-<!-- HOST: giáo viên điều khiển phòng thi (chiếu lên màn hình lớp) -->
-<section id="host" class="hide">
-  <div class="top"><span id="hTitle"></span><span id="hCodeSmall"></span></div>
-  <div id="hLobby" class="hide">
-    <div class="grid2">
-      <div class="card" style="text-align:center">
-        <div class="note" style="margin-top:0">Quét mã hoặc vào trang và nhập mã phòng</div>
-        <div class="code-big" id="hCode"></div>
-        <div id="hQr"></div>
-        <div class="note" id="hLink" style="word-break:break-all"></div>
-      </div>
-      <div class="card">
-        <h2><span id="hCount">0</span> bạn đã vào phòng</h2>
-        <div class="chips" id="hNames"></div>
-        <div style="height:12px"></div>
-        <button class="btn" id="hStart" disabled>Bắt đầu</button>
-      </div>
-    </div>
-  </div>
-  <div id="hQ" class="hide">
-    <div class="card">
-      <div class="top"><span id="hQno"></span><span class="hTime" id="hTime"></span></div>
-      <span class="kind" id="hKind"></span>
-      <div class="prompt" id="hPrompt"></div>
-      <div class="sent hide" id="hSent"></div>
-      <div id="hOpts"></div>
-      <div class="fb ok hide" id="hAns"><h3 id="hAnsT"></h3><p id="hAnsE"></p></div>
-      <p class="note" id="hAnswered"></p>
-      <div class="row"><button class="btn" id="hReveal">Hiện đáp án</button><button class="btn hide" id="hNext">Câu tiếp</button></div>
-    </div>
-    <div class="card hide" id="hTopCard"><h2>Bảng xếp hạng</h2><div id="hTop"></div></div>
-  </div>
-  <div id="hEnd" class="hide">
-    <div class="card"><h2>Kết quả cả phòng</h2><div id="hBoard"></div></div>
-  </div>
-  <div class="note" id="hMsg" aria-live="polite"></div>
-  <div class="row"><button class="btn ghost" id="hEndBtn">Kết thúc phòng</button><button class="btn ghost" id="hBack">Về chế độ giáo viên</button></div>
-</section>
 
-<!-- TEACHER -->
-<section id="teacher" class="hide">
-  <h1>Chế độ giáo viên</h1>
-  <div class="card" id="roomCard">
-    <h2>Phòng thi trực tiếp</h2>
-    <p class="note" style="margin-top:0">Chọn bài và mở phòng, rồi chiếu mã QR lên slide. Học sinh quét mã, nhập tên và chờ. Bạn bấm Bắt đầu và chuyển từng câu, cả lớp làm cùng một câu một lúc. Mở phòng mới thì các phòng cũ còn mở sẽ tự đóng.</p>
-    <label for="rlesson">Bài</label>
-    <select id="rlesson"></select>
-    <label for="rtoken">Mật khẩu giáo viên</label>
-    <input type="password" id="rtoken" autocomplete="off" placeholder="ADMIN_TOKEN">
-    <div style="height:12px"></div>
-    <button class="btn" id="mkroom">Mở phòng</button>
-    <button class="btn ghost hide" id="resumeroom" style="margin-top:8px"></button>
-    <div class="note" id="roomMsg" aria-live="polite"></div>
-    <button class="btn small ghost" id="listrooms">Xem các phòng đang mở</button>
-    <div id="roomList"></div>
-  </div>
-  <div class="card" id="gateCard">
-    <h2>Cho học sinh tự ôn</h2>
-    <p class="note" style="margin-top:0">Bài mới mặc định khoá: học sinh chỉ làm được trong phòng thi bạn mở. Mở một bài để học sinh tự làm ở trang đầu (ôn ở nhà). Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
-    <div id="gateAuth">
-      <label for="ptoken">Mật khẩu giáo viên</label>
-      <input type="password" id="ptoken" autocomplete="off" placeholder="ADMIN_TOKEN">
-    </div>
-    <div id="gateRows"></div>
-    <div class="note" id="gateMsg" aria-live="polite"></div>
-  </div>
-  <div class="card">
-    <h2>Mã QR cho học sinh</h2>
-    <label for="qrlink" style="margin-top:0">Đường dẫn quiz</label>
-    <input type="text" id="qrlink" autocomplete="off">
-    <p class="note">Dán đường dẫn chia sẻ từ claude.ai vào ô trên nếu ô này chưa đúng, rồi bấm tạo QR.</p>
-    <button class="btn small" id="mkqr">Tạo mã QR</button>
-    <div id="qr"></div>
-  </div>
-  <div class="card">
-    <h2>Bảng xếp hạng</h2>
-    <div class="row" style="margin-bottom:8px"><button class="lesson" data-tl="16" aria-pressed="true" style="margin:0"><b>Bài 16</b></button><button class="lesson" data-tl="17" aria-pressed="false" style="margin:0"><b>Bài 17</b></button></div>
-    <div id="tBoard"></div>
-    <div class="note" id="dbNote"></div>
-    <div id="adminRow" class="hide" style="margin-top:8px">
-      <label for="admintoken" style="margin-top:0">Mật khẩu giáo viên (để xoá bảng)</label>
-      <div class="row"><input type="password" id="admintoken" autocomplete="off" placeholder="ADMIN_TOKEN"><button class="btn small ghost" id="clearboard">Xoá bảng bài này</button></div>
-      <div class="note" id="boardMsg"></div>
-    </div>
-  </div>
-  <div class="card">
-    <h2>Nhập mã kết quả của học sinh</h2>
-    <input type="text" id="codein" autocomplete="off" placeholder="16|Lan 12A|2140|312.4|18">
-    <div style="height:8px"></div>
-    <div class="row"><button class="btn small" id="addcode">Thêm vào bảng</button><button class="btn small ghost" id="clearlocal">Xoá kết quả trên máy này</button></div>
-    <div class="note" id="codeMsg"></div>
-  </div>
-  <button class="btn ghost" id="back">Quay lại</button>
-</section>
 </main>
 
 <!-- Thông báo khi học sinh bấm Bắt đầu vào bài đang khoá -->
@@ -192,8 +98,6 @@
   </div>
 </div>
 
-<!-- Thư viện tạo mã QR (chỉ dùng trong chế độ giáo viên) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- Mã nguồn của trang, nạp theo thứ tự (script thường, dùng chung biến toàn cục) -->
 <script src="js/config.js"></script>
 <script src="js/data/helpers.js"></script>
@@ -205,7 +109,6 @@
 <script src="js/quiz.js"></script>
 <script src="js/stickers.js"></script>
 <script src="js/result.js"></script>
-<script src="js/teacher.js"></script>
 <script src="js/live.js"></script>
 <script src="js/practice.js"></script>
 <script src="js/main.js"></script>

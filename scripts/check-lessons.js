@@ -83,16 +83,15 @@ function checkLesson(L, lesson) {
 /* Các chỗ đang ghi cứng danh sách bài: phải khớp với các file lesson*.js. */
 function checkWiring(lessonNums) {
   const errs = [];
-  const html = read('index.html'), lb = read('js/leaderboard.js'), te = read('js/teacher.js'), sm = read('tests/smoke.js');
-  const nums = re => [...new Set([...html.matchAll(re)].map(m => +m[1]))];
+  const html = read('index.html'), gv = read('giao-vien/index.html'), lb = read('js/leaderboard.js'), sm = read('tests/smoke.js');
+  const nums = (re, src = html) => [...new Set([...src.matchAll(re)].map(m => +m[1]))];
   const listIn = (src, re) => { const m = src.match(re); return m ? m[1].split(',').map(x => parseInt(x, 10)).filter(Number.isFinite) : null; };
   const places = {
     'index.html <script src="js/data/lessonN.js">': nums(/js\/data\/lesson(\d+)\.js/g),
     'index.html nút chọn bài data-l': nums(/data-l="(\d+)"/g),
-    'index.html nút bảng giáo viên data-tl': nums(/data-tl="(\d+)"/g),
+    'giao-vien/index.html <script src="../js/data/lessonN.js">': nums(/js\/data\/lesson(\d+)\.js/g, gv),
     'js/leaderboard.js DBROWS': (lb.match(/DBROWS=\{([^}]*)\}/) || [, ''])[1].split(',').map(x => parseInt(x, 10)).filter(Number.isFinite),
     'js/leaderboard.js initDB [..].forEach': listIn(lb, /\[([\d,\s]+)\]\.forEach/),
-    'js/teacher.js addCode [..].includes': listIn(te, /\[([\d,\s]+)\]\.includes/),
     'tests/smoke.js for (const L of [..])': listIn(sm, /for \(const L of \[([\d,\s]+)\]\)/)
   };
   const want = [...lessonNums].sort((a, b) => a - b).join(',');

@@ -13,6 +13,7 @@ module.exports = function fakeRedis() {
     async get(k) { log.push('get'); return strings.has(k) ? parse(strings.get(k)) : null; },
     async set(k, v, o = {}) { log.push('set'); if (o.nx && strings.has(k)) return null; strings.set(k, typeof v === 'string' ? v : JSON.stringify(v)); return 'OK'; },
     async hdel(k, ...fs) { log.push('hdel'); const h = hashes.get(k); let n = 0; if (h) for (const f of fs) if (f in h) { delete h[f]; n++; } return n; },
+    async incr(k) { log.push('incr'); const n = (parseInt(strings.get(k), 10) || 0) + 1; strings.set(k, String(n)); return n; },
     async hlen(k) { log.push('hlen'); const h = hashes.get(k); return h ? Object.keys(h).length : 0; },
     async hsetnx(k, f, v) { log.push('hsetnx'); const h = hashes.get(k) || {}; if (f in h) return 0; h[f] = v; hashes.set(k, h); return 1; }
   };

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Trang giáo viên · Quiz ngữ pháp 汉语教程</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<main>
+<!-- ĐĂNG NHẬP / TẠO TÀI KHOẢN QUẢN TRỊ -->
+<section id="login" class="hide">
+  <h1>Trang giáo viên</h1>
+  <p class="sub">Quiz ngữ pháp 汉语教程</p>
+  <div class="card" id="loginCard">
+    <h2>Đăng nhập</h2>
+    <label for="lUser">Tên đăng nhập</label>
+    <input type="text" id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <label for="lPass">Mật khẩu</label>
+    <input type="password" id="lPass" autocomplete="current-password">
+    <div style="height:12px"></div>
+    <button class="btn" id="lGo">Đăng nhập</button>
+    <div class="note" id="lMsg" aria-live="polite"></div>
+    <button class="link" id="toSetup">Quên mật khẩu tài khoản quản trị?</button>
+  </div>
+  <div class="card hide" id="setupCard">
+    <h2 id="sTitle">Tạo tài khoản quản trị</h2>
+    <p class="note" id="sNote" style="margin-top:0"></p>
+    <label for="sToken">Mã ADMIN_TOKEN</label>
+    <input type="password" id="sToken" autocomplete="off">
+    <label for="sUser">Tên đăng nhập</label>
+    <input type="text" id="sUser" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ví dụ: co.lan">
+    <label for="sPass">Mật khẩu mới (ít nhất 8 ký tự)</label>
+    <input type="password" id="sPass" autocomplete="new-password">
+    <label for="sPass2">Nhập lại mật khẩu mới</label>
+    <input type="password" id="sPass2" autocomplete="new-password">
+    <div style="height:12px"></div>
+    <button class="btn" id="sGo">Lưu và đăng nhập</button>
+    <div class="note" id="sMsg" aria-live="polite"></div>
+    <button class="link" id="toLogin">Quay lại đăng nhập</button>
+  </div>
+</section>
+
+<!-- TRANG GIÁO VIÊN -->
+<section id="teacher" class="hide">
+  <div class="top"><h1 style="margin:0">Trang giáo viên</h1><button class="btn small ghost hide" id="logout" style="flex:none">Đăng xuất</button></div>
+  <p class="sub" id="whoami"></p>
+  <div class="card hide" id="offNote"><p class="note" style="margin:0">Không kết nối được máy chủ (trang đang mở trực tiếp từ file, hoặc chạy ngoài Vercel). Chỉ dùng được mã QR, bảng xếp hạng trên máy này và nhập mã kết quả của học sinh.</p></div>
+  <div class="card srv" id="roomCard">
+    <h2>Phòng thi trực tiếp</h2>
+    <p class="note" style="margin-top:0">Chọn bài và mở phòng, rồi chiếu mã QR lên slide. Học sinh quét mã, nhập tên và chờ. Bạn bấm Bắt đầu và chuyển từng câu, cả lớp làm cùng một câu một lúc. Mở phòng mới thì các phòng cũ còn mở của bạn sẽ tự đóng.</p>
+    <label for="rlesson">Bài</label>
+    <select id="rlesson"></select>
+    <div style="height:12px"></div>
+    <button class="btn" id="mkroom">Mở phòng</button>
+    <div class="note" id="roomMsg" aria-live="polite"></div>
+    <div class="top" style="margin:12px 0 0"><h2 style="margin:0">Phòng đang mở</h2><button class="btn small ghost" id="listrooms" style="flex:none">Tải lại</button></div>
+    <div id="roomList"></div>
+  </div>
+  <div class="card srv" id="gateCard">
+    <h2>Cho học sinh tự ôn</h2>
+    <p class="note" style="margin-top:0">Bài mới mặc định khoá: học sinh chỉ làm được trong phòng thi bạn mở. Mở một bài để học sinh tự làm ở trang đầu (ôn ở nhà). Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
+    <div id="gateRows"></div>
+    <div class="note" id="gateMsg" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>Mã QR cho học sinh</h2>
+    <label for="qrlink" style="margin-top:0">Đường dẫn quiz</label>
+    <input type="text" id="qrlink" autocomplete="off">
+    <p class="note">Mặc định là trang của học sinh. Đổi đường dẫn nếu cần, rồi bấm tạo QR.</p>
+    <button class="btn small" id="mkqr">Tạo mã QR</button>
+    <div id="qr"></div>
+  </div>
+  <div class="card">
+    <h2>Bảng xếp hạng</h2>
+    <div class="row" id="tLessons" style="margin-bottom:8px;flex-wrap:wrap"></div>
+    <div id="tBoard"></div>
+    <div class="note" id="dbNote"></div>
+    <div id="adminRow" class="hide" style="margin-top:8px">
+      <button class="btn small ghost" id="clearboard">Xoá bảng bài này</button>
+      <div class="note" id="boardMsg" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Nhập mã kết quả của học sinh</h2>
+    <input type="text" id="codein" autocomplete="off" placeholder="16|Lan 12A|2140|312.4|18">
+    <div style="height:8px"></div>
+    <div class="row"><button class="btn small" id="addcode">Thêm vào bảng</button><button class="btn small ghost" id="clearlocal">Xoá kết quả trên máy này</button></div>
+    <div class="note" id="codeMsg"></div>
+  </div>
+  <div class="card srv" id="acctCard">
+    <h2>Tài khoản</h2>
+    <label for="pOld" style="margin-top:0">Mật khẩu hiện tại</label>
+    <input type="password" id="pOld" autocomplete="current-password">
+    <label for="pNew">Mật khẩu mới (ít nhất 8 ký tự)</label>
+    <input type="password" id="pNew" autocomplete="new-password">
+    <label for="pNew2">Nhập lại mật khẩu mới</label>
+    <input type="password" id="pNew2" autocomplete="new-password">
+    <div style="height:12px"></div>
+    <button class="btn small" id="pGo">Đổi mật khẩu</button>
+    <div class="note" id="pMsg" aria-live="polite"></div>
+    <div id="usersCard" class="hide">
+      <h2 style="margin-top:20px">Tài khoản giáo viên</h2>
+      <div id="usersBox"></div>
+      <label for="uName">Tên đăng nhập</label>
+      <input type="text" id="uName" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ví dụ: thay.minh">
+      <label for="uPass">Mật khẩu (ít nhất 8 ký tự)</label>
+      <input type="password" id="uPass" autocomplete="new-password">
+      <label for="uRole">Vai trò</label>
+      <select id="uRole"><option value="teacher">Giáo viên</option><option value="admin">Quản trị (quản lý tài khoản)</option></select>
+      <div style="height:12px"></div>
+      <div class="row"><button class="btn small" id="uAdd">Tạo tài khoản</button><button class="btn small ghost" id="uReset">Đặt lại mật khẩu cho tên này</button></div>
+      <div class="note" id="uMsg" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOST: giáo viên điều khiển phòng thi (chiếu lên màn hình lớp) -->
+<section id="host" class="hide">
+  <div class="top"><span id="hTitle"></span><span id="hCodeSmall"></span></div>
+  <div id="hLobby" class="hide">
+    <div class="grid2">
+      <div class="card" style="text-align:center">
+        <div class="note" style="margin-top:0">Quét mã hoặc vào trang và nhập mã phòng</div>
+        <div class="code-big" id="hCode"></div>
+        <div id="hQr"></div>
+        <div class="note" id="hLink" style="word-break:break-all"></div>
+      </div>
+      <div class="card">
+        <h2><span id="hCount">0</span> bạn đã vào phòng</h2>
+        <div class="chips" id="hNames"></div>
+        <div style="height:12px"></div>
+        <button class="btn" id="hStart" disabled>Bắt đầu</button>
+      </div>
+    </div>
+  </div>
+  <div id="hQ" class="hide">
+    <div class="card">
+      <div class="top"><span id="hQno"></span><span class="hTime" id="hTime"></span></div>
+      <span class="kind" id="hKind"></span>
+      <div class="prompt" id="hPrompt"></div>
+      <div class="sent hide" id="hSent"></div>
+      <div id="hOpts"></div>
+      <div class="fb ok hide" id="hAns"><h3 id="hAnsT"></h3><p id="hAnsE"></p></div>
+      <p class="note" id="hAnswered"></p>
+      <div class="row"><button class="btn" id="hReveal">Hiện đáp án</button><button class="btn hide" id="hNext">Câu tiếp</button></div>
+    </div>
+    <div class="card hide" id="hTopCard"><h2>Bảng xếp hạng</h2><div id="hTop"></div></div>
+  </div>
+  <div id="hEnd" class="hide">
+    <div class="card"><h2>Kết quả cả phòng</h2><div id="hBoard"></div></div>
+  </div>
+  <div class="note" id="hMsg" aria-live="polite"></div>
+  <div class="row"><button class="btn ghost" id="hEndBtn">Kết thúc phòng</button><button class="btn ghost" id="hBack">Về trang giáo viên</button></div>
+</section>
+</main>
+
+<!-- Thư viện tạo mã QR -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- Trang nằm trong thư mục giao-vien/, nên API và mã nguồn ở thư mục cha -->
+<script>window.API_BASE='../';</script>
+<script src="../js/config.js"></script>
+<script src="../js/data/helpers.js"></script>
+<script src="../js/data/lesson16.js"></script>
+<script src="../js/data/lesson17.js"></script>
+<script src="../js/util.js"></script>
+<script src="../js/storage.js"></script>
+<script src="../js/leaderboard.js"></script>
+<script src="../js/teacher.js"></script>
+<script src="../js/host.js"></script>
+<script src="../js/giaovien.js"></script>
+</body>
+</html>

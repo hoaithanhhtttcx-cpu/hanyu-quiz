@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('assert');
 const fakeRedis = require('./fake-redis');
-const { makeHandler } = require('../api/leaderboard');
+const { makeHandler, clear } = require('../api/leaderboard');
 
 function call(handler, { method = 'GET', url = '/api/leaderboard?lesson=16', headers = {}, body } = {}) {
   return new Promise(resolve => {
@@ -45,12 +45,10 @@ const rec = (o = {}) => Object.assign({ id: 'r1abc23', lesson: 16, name: 'Lan', 
 
   x = await call(h, { method: 'PUT' }); assert.strictEqual(x.code, 405);
 
-  delete process.env.ADMIN_TOKEN;
-  x = await call(h, { method: 'DELETE', headers: { 'x-admin-token': 'abc' } }); assert.strictEqual(x.code, 403, 'chưa đặt ADMIN_TOKEN thì không ai xoá được');
-  process.env.ADMIN_TOKEN = 'giao-vien-123';
-  x = await call(h, { method: 'DELETE', headers: { 'x-admin-token': 'sai' } }); assert.strictEqual(x.code, 401);
-  x = await call(h, { method: 'DELETE' }); assert.strictEqual(x.code, 401);
-  x = await call(h, { method: 'DELETE', headers: { 'x-admin-token': 'giao-vien-123' } }); assert.strictEqual(x.code, 200);
+  // Xoá bảng chỉ làm ở api/admin.js (giáo viên đăng nhập); ở đây DELETE không còn
+  x = await call(h, { method: 'DELETE' }); assert.strictEqual(x.code, 405, 'không xoá bảng qua API công khai');
+  assert.strictEqual(await clear(r, 99), 'lesson');
+  assert.strictEqual(await clear(r, 16), null);
   x = await call(h); assert.deepStrictEqual(x.body.rows, []);
 
   const broken = makeHandler(() => { throw new Error('boom'); });

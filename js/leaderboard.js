@@ -7,7 +7,7 @@
 const DBROWS={16:[],17:[]};let DB=null,dbState='loading',boardMode='off';
 const cleanRow=x=>({id:String(x.id||''),name:cleanName(x.name),score:Number(x.score)||0,time:Number(x.time)||0,correct:Number(x.correct)||0});
 async function apiGet(L){
-  const r=await fetch('api/leaderboard?lesson='+L);
+  const r=await fetch(API+'leaderboard?lesson='+L);
   if(!r.ok)throw new Error('http');
   const j=await r.json();
   if(!j||j.ok!==true||!Array.isArray(j.rows))throw new Error('format');
@@ -22,7 +22,7 @@ async function initAPI(){
     await pollAPI(16);boardMode='api';dbState='on';
     /* Chỉ màn hình giáo viên (chiếu lên lớp) mới tự làm mới; học sinh chỉ tải bảng một lần sau khi nộp bài. */
     setInterval(()=>{
-      if(document.hidden||$('#teacher').classList.contains('hide'))return;
+      if(document.hidden||!$('#teacher')||$('#teacher').classList.contains('hide'))return;
       pollAPI(tLesson).catch(()=>{});
     },5000);
     refreshBoards();return true;
@@ -47,7 +47,7 @@ async function initDB(){
 async function saveRemote(r){
   if(boardMode==='api'){
     try{
-      const res=await fetch('api/leaderboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,lesson:r.lesson,name:r.name,score:r.score,time:Math.round(r.time),correct:r.correct})});
+      const res=await fetch(API+'leaderboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,lesson:r.lesson,name:r.name,score:r.score,time:Math.round(r.time),correct:r.correct})});
       const j=await res.json();
       if(res.ok&&j&&j.ok){try{await pollAPI(r.lesson);}catch(e){}return true;}
     }catch(e){}
@@ -88,9 +88,12 @@ function drawRows(box,rows,isMe,limit){
   box.append(t);return rows;
 }
 let myId=null,myLesson=16,tLesson=16;
+/* Vẽ lại các bảng đang hiện: màn hình kết quả (trang học sinh) và bảng của trang giáo viên. */
 function refreshBoards(){
-  if(!$('#result').classList.contains('hide')){drawBoard($('#rBoard'),S.lesson,myId,10);}
-  if(!$('#teacher').classList.contains('hide')){drawBoard($('#tBoard'),tLesson,null,15);
+  const rs=$('#result');
+  if(rs&&!rs.classList.contains('hide')&&typeof S!=='undefined')drawBoard($('#rBoard'),S.lesson,myId,10);
+  const te=$('#teacher');
+  if(te&&!te.classList.contains('hide')){drawBoard($('#tBoard'),tLesson,null,15);
     $('#dbNote').textContent=boardMode==='api'?'Bảng chung của cả lớp, tự cập nhật mỗi 5 giây.':(boardMode==='db'?'Đang đọc bảng chung. Kết quả của học sinh có quyền ghi sẽ tự hiện; các em khác dùng mã kết quả.':'Bảng chung chưa kết nối. Bảng này chỉ gồm kết quả trên máy này và các mã bạn nhập.');
-    $('#adminRow').classList.toggle('hide',boardMode!=='api');}
+    const ar=$('#adminRow');if(ar)ar.classList.toggle('hide',!(boardMode==='api'&&typeof ME!=='undefined'&&ME.user));}
 }
