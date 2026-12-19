@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz ngữ pháp 汉语教程 · Bài 16–17</title>
+<meta name="claude:search" content="Trò chơi quiz ngữ pháp tiếng Trung cho lớp học: học sinh quét mã QR, nhập tên, làm 20 câu trắc nghiệm, sắp xếp câu, sửa câu sai và điền từ về câu tồn hiện (存现句) và câu chữ 把, tính điểm theo tốc độ và đúng liên tiếp, có sticker thú cưng dễ thương, bảng xếp hạng và bục top 3. Giao diện giấy ấm, nút lớn cho điện thoại. Giống Kahoot hoặc Quizizz.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+<!-- HOME -->
+<section id="home">
+  <h1>Quiz ngữ pháp 汉语教程</h1>
+  <p class="sub">Giáo trình 第二册下 · 20 câu mỗi bài · càng nhanh càng nhiều điểm</p>
+  <div class="card">
+    <label for="name" style="margin-top:0">Tên của bạn</label>
+    <input type="text" id="name" maxlength="20" autocomplete="off" placeholder="Ví dụ: Lan 12A">
+    <label>Chọn bài</label>
+    <button class="lesson" data-l="16" aria-pressed="true"><b>Bài 16 · 存现句</b><span>Câu tồn hiện + 越来越 / 越……越……</span></button>
+    <button class="lesson" data-l="17" aria-pressed="false"><b>Bài 17 · 把字句</b><span>Câu chữ 把: 把 + tân ngữ + động từ + 在/到/给/成</span></button>
+    <p class="note">20 câu: 6 trắc nghiệm, 5 sắp xếp câu, 5 sửa câu sai, 4 điền từ. Đúng được 100 điểm, thêm tối đa 50 điểm thưởng tốc độ và thưởng khi đúng liên tiếp.</p>
+    <button class="btn" id="start">Bắt đầu</button>
+  </div>
+  <button class="link" id="toTeacher">Chế độ giáo viên (mã QR, bảng xếp hạng)</button>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="hide">
+  <div class="top"><span id="qno"></span><span>Điểm: <span id="sc">0</span></span></div>
+  <div class="bar"><i id="tb"></i></div>
+  <div class="card">
+    <span class="kind" id="kind"></span>
+    <div class="prompt" id="prompt"></div>
+    <div class="sent hide" id="sent"></div>
+    <div id="body"></div>
+    <div class="row hide" id="orderBtns"><button class="btn ghost" id="clr">Làm lại</button><button class="btn" id="chk">Kiểm tra</button></div>
+    <div class="fb hide" id="fb" aria-live="polite">
+      <div id="stk"></div><h3 id="fbT"></h3><div class="ans" id="fbA"></div><p id="fbE"></p>
+      <button class="btn" id="next">Câu tiếp</button>
+    </div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="hide">
+  <div class="card" style="text-align:center">
+    <div id="rStk"></div>
+    <div class="sub" id="rName" style="margin:0"></div>
+    <div class="big" id="rScore"></div>
+    <div class="sub" style="margin:0">điểm</div>
+    <div class="stats"><div><b id="rOk"></b>câu đúng</div><div><b id="rTime"></b>tổng thời gian</div><div><b id="rRank"></b>hạng</div></div>
+    <div class="note" id="rSave"></div>
+    <div class="note">Mã kết quả (đọc cho giáo viên nếu bảng chung chưa hoạt động):</div>
+    <div class="code" id="rCode"></div>
+  </div>
+  <div class="card"><h2>Bảng xếp hạng</h2><div id="rBoard"></div></div>
+  <div class="card" id="missCard"><h2>Ôn lại câu sai</h2><div id="miss"></div></div>
+  <div class="row"><button class="btn ghost" id="again">Chơi lại</button><button class="btn" id="home2">Về trang đầu</button></div>
+</section>
+
+<!-- TEACHER -->
+<section id="teacher" class="hide">
+  <h1>Chế độ giáo viên</h1>
+  <div class="card">
+    <h2>Mã QR cho học sinh</h2>
+    <label for="qrlink" style="margin-top:0">Đường dẫn quiz</label>
+    <input type="text" id="qrlink" autocomplete="off">
+    <p class="note">Dán đường dẫn chia sẻ từ claude.ai vào ô trên nếu ô này chưa đúng, rồi bấm tạo QR.</p>
+    <button class="btn small" id="mkqr">Tạo mã QR</button>
+    <div id="qr"></div>
+  </div>
+  <div class="card">
+    <h2>Bảng xếp hạng</h2>
+    <div class="row" style="margin-bottom:8px"><button class="lesson" data-tl="16" aria-pressed="true" style="margin:0"><b>Bài 16</b></button><button class="lesson" data-tl="17" aria-pressed="false" style="margin:0"><b>Bài 17</b></button></div>
+    <div id="tBoard"></div>
+    <div class="note" id="dbNote"></div>
+    <div id="adminRow" class="hide" style="margin-top:8px">
+      <label for="admintoken" style="margin-top:0">Mật khẩu giáo viên (để xoá bảng)</label>
+      <div class="row"><input type="password" id="admintoken" autocomplete="off" placeholder="ADMIN_TOKEN"><button class="btn small ghost" id="clearboard">Xoá bảng bài này</button></div>
+      <div class="note" id="boardMsg"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Nhập mã kết quả của học sinh</h2>
+    <input type="text" id="codein" autocomplete="off" placeholder="16|Lan 12A|2140|312.4|18">
+    <div style="height:8px"></div>
+    <div class="row"><button class="btn small" id="addcode">Thêm vào bảng</button><button class="btn small ghost" id="clearlocal">Xoá kết quả trên máy này</button></div>
+    <div class="note" id="codeMsg"></div>
+  </div>
+  <button class="btn ghost" id="back">Quay lại</button>
+</section>
+</main>
+
+<!-- Thư viện tạo mã QR (chỉ dùng trong chế độ giáo viên) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- Mã nguồn của trang, nạp theo thứ tự (script thường, dùng chung biến toàn cục) -->
+<script src="js/config.js"></script>
+<script src="js/data/helpers.js"></script>
+<script src="js/data/lesson16.js"></script>
+<script src="js/data/lesson17.js"></script>
+<script src="js/util.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/leaderboard.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/stickers.js"></script>
+<script src="js/result.js"></script>
+<script src="js/teacher.js"></script>
+<script src="js/main.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

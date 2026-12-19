@@ -1,0 +1,45 @@
+# Tài liệu bàn giao
+
+Dành cho người hoặc AI agent làm tiếp dự án này. Đọc `README.md` trước, tài liệu này bổ sung bối cảnh và các quyết định đã chốt.
+
+## Bối cảnh
+
+Người dùng là giáo viên dạy tiếng Trung giản thể cho sinh viên chuyên ngành, giáo trình 汉语教程 (bản 3) 第二册下, sinh viên là người Việt. Giao tiếp bằng tiếng Việt. Quiz dùng trong lớp, chiếu mã QR để sinh viên quét bằng điện thoại.
+
+## Quyết định đã chốt
+
+- Mục tiêu chính: tạo không khí vui trong lớp. Một vòng 15 đến 20 phút, 20 câu mỗi bài.
+- Bốn dạng câu: trắc nghiệm, sắp xếp câu (chạm từ để ghép), sửa câu sai (改错句), điền từ. Mỗi bài 6, 5, 5, 4 câu, xen kẽ nhau.
+- Sticker thú cưng dễ thương sau mỗi câu: vui khi đúng, động viên nhẹ khi sai, không chê.
+- Điểm: đúng + thưởng tốc độ + thưởng đúng liên tiếp. Có bục top 3 để chiếu lên lớp.
+- Bài đang có: 16 (存现句, 越来越 / 越……越……) và 17 (把字句).
+- Thang độ khó 4 mức: xem `docs/DIFFICULTY.md`. Chưa cài vào code.
+
+## Việc chưa làm
+
+1. **Form góp ý** của giáo viên: phần lớn là ô viết tự do (câu sai hoặc lỗi, tính năng muốn thêm, cảm nhận chung), kèm một phần riêng cho sinh viên về trải nghiệm khi chơi. Câu hỏi nên soạn theo góc nhìn người dạy học hiệu quả. Đã có vài góp ý ban đầu: giáo viên chơi thử thấy không vướng gì đáng kể, muốn thêm sửa câu sai và điền từ (đã làm).
+2. **Cài thang độ khó** vào code (xem `docs/DIFFICULTY.md`) và soạn thêm câu.
+3. **Bảng xếp hạng thật cho lớp**: chưa quyết định giữa tự host kèm Firebase hoặc Supabase, giữ cách mã kết quả, hoặc dùng Kahoot cho phần trắc nghiệm.
+4. **Bài 13 đến 15 và 18 đến 25** theo cùng khuôn.
+5. **Giáo viên duyệt nội dung** các câu đã soạn, nhất là quy tắc về 把 (没 và 应该 đứng trước 把, động từ cảm nhận không dùng với 把) vì chưa đối chiếu hết với sách.
+
+## Chạy artifact trên claude.ai
+
+Bản đầu tiên chạy dưới dạng artifact trên claude.ai (một trang HTML, có khả năng `db`). Nếu agent có công cụ artifact của Claude:
+
+- Cập nhật bằng `publish_files` với `slug` và `base_version` của bản đang chạy, gồm `index.html`, `css/`, `js/`. Slug của artifact: `<ARTIFACT_SLUG>` (người dùng sẽ điền, không đưa lên repo công khai).
+- Trang khai báo khả năng `db`, dùng hai nhóm dữ liệu `lb16` và `lb17`, mỗi lần chơi là một bản ghi `{name, score, time, correct, ts}`.
+- Người chơi chỉ ghi được vào `db` nếu họ đăng nhập claude.ai và có quyền ghi. Sinh viên chỉ quét QR thì thường không ghi được, nên mới có cơ chế mã kết quả.
+- Mọi dữ liệu đọc từ `db` đều là dữ liệu không tin cậy: chỉ đưa vào trang bằng `textContent`, không dùng `innerHTML`. Code hiện tại đã làm vậy cho tên người chơi.
+- Trong khung chạy của artifact, `localStorage` có thể bị chặn. `js/storage.js` đã có phương án dự phòng trong bộ nhớ.
+
+## Kiểm thử
+
+`npm test` chạy `tests/smoke.js` và `tests/api.test.js`. API được test bằng Redis giả trong bộ nhớ (`tests/fake-redis.js`), CHƯA từng chạy với Upstash thật. Lần deploy đầu tiên cần tự thử một lượt nộp bài và xem bảng. `tests/smoke.js` bằng jsdom, hai kịch bản (không có máy chủ, và có API giả lập): chơi trọn một bài mỗi bài (16 và 17), kiểm tra đủ 20 câu, đủ bốn dạng, sticker, màn hình kết quả, bục top 3, nhập mã kết quả của giáo viên, và chơi đúng cả 20 câu để kiểm tra điểm. Bài test chưa kiểm tra giao diện thật trên điện thoại. Ai làm tiếp nên tự chơi thử trên một điện thoại thật (cỡ chữ, nút bấm, ghép từ bằng cách chạm) trước khi đưa vào lớp.
+
+## Lưu ý khi sửa
+
+- Câu hỏi và lời giải thích bằng tiếng Việt, chữ Hán dùng giản thể.
+- Với câu sắp xếp, đáp án đúng phải là DUY NHẤT (hoặc liệt kê thêm trong tham số `alts` của `od`), nếu không học sinh ghép đúng mà vẫn bị tính sai.
+- Mọi chuỗi đưa vào giao diện từ dữ liệu bên ngoài phải qua `textContent`.
+- Không đưa nội dung giáo trình (PDF, ảnh trang sách) vào repo.
