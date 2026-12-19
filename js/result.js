@@ -6,6 +6,7 @@ async function showResult(){
   myId=rec.id;
   const loc=loadLocal();loc.push(rec);saveLocal(loc);
   show('result');
+  $('#rCodeWrap').classList.toggle('hide',false);$('#again').classList.toggle('hide',false);
   $('#rName').textContent=S.name+' · '+LESSONS[S.lesson].title+' · chuỗi đúng dài nhất: '+S.bestStreak;
   $('#rStk').replaceChildren(makeSticker(S.correct>=S.qs.length*0.7?'ok':'no',false));
   $('#rScore').textContent=S.score;$('#rOk').textContent=S.correct+'/'+S.qs.length;$('#rTime').textContent=fmt(S.totalMs);

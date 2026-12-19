@@ -4,7 +4,12 @@ Trang quiz chạy trên điện thoại cho lớp tiếng Trung: học sinh qué
 
 Hiện có bài 16 (存现句, 越来越 / 越……越……) và bài 17 (把字句).
 
-Trang chạy phía trình duyệt, không cần build. Chỉ bảng xếp hạng chung cần một hàm nhỏ trên Vercel (thư mục `api/`).
+Hai cách chơi:
+
+- **Phòng thi trực tiếp** (trên lớp, kiểu Kahoot): giáo viên chọn bài, mở phòng và chiếu mã QR; học sinh quét mã, nhập tên rồi chờ. Giáo viên bấm Bắt đầu và chuyển từng câu, cả lớp làm cùng một câu một lúc, xem đáp án và thứ hạng sau mỗi câu. Xem mục [Phòng thi trực tiếp](#phòng-thi-trực-tiếp-giáo-viên-chuyển-từng-câu).
+- **Tự làm** (ôn ở nhà): học sinh mở trang, tự chọn bài, làm theo tốc độ riêng, kết quả lên bảng xếp hạng chung.
+
+Trang chạy phía trình duyệt, không cần build. Bảng xếp hạng chung và phòng thi cần hai hàm nhỏ trên Vercel (thư mục `api/`) cùng Upstash Redis.
 
 ## Chạy thử trên máy
 
@@ -20,10 +25,19 @@ npm install
 npm test
 ```
 
+Kiểm tra dữ liệu câu hỏi (số câu, định dạng, chỗ ghi cứng danh sách bài) và chụp màn hình cỡ điện thoại:
+
+```bash
+npm run check                 # node scripts/check-lessons.js; thêm --print 17 để in cả bài
+npm run shots -- 17           # cần Playwright, ảnh lưu ở shots/
+```
+
+Skill cho Claude Code nằm trong `.claude/skills/`: `/project-status`, `/add-lesson`, `/edit-questions`, `/review-lesson`, `/verify`, `/deploy`.
+
 ## Cấu trúc thư mục
 
 ```
-index.html          Khung trang: 4 màn hình (trang đầu, làm bài, kết quả, giáo viên)
+index.html          Khung trang: 6 màn hình (trang đầu, làm bài, kết quả, giáo viên, vào phòng thi, điều khiển phòng thi)
 css/style.css       Toàn bộ giao diện, có chế độ tối
 js/
   config.js         Thời gian mỗi dạng câu, kho câu hỏi LESSONS
@@ -38,9 +52,11 @@ js/
   stickers.js       Sticker thú cưng vẽ bằng SVG
   result.js         Màn hình kết quả
   teacher.js        Chế độ giáo viên: QR, nhập mã kết quả
+  live.js           Phòng thi trực tiếp: học sinh vào phòng, giáo viên điều khiển từng câu
   main.js           Gắn sự kiện, khởi động
 api/leaderboard.js  Hàm Vercel: bảng xếp hạng chung (Upstash Redis)
-tests/              smoke.js (chạy trọn trang bằng jsdom), api.test.js, fake-redis.js
+api/room.js         Hàm Vercel: phòng thi trực tiếp (Upstash Redis)
+tests/              smoke.js (chạy trọn trang bằng jsdom, cả phòng thi), api.test.js, room.test.js, fake-redis.js
 docs/               Thang độ khó, tài liệu bàn giao
 ```
 
@@ -60,7 +76,10 @@ LESSONS[18]={title:'Bài 18 · …',qs:mix([
 ```
 
 2. Thêm `<script src="js/data/lesson18.js"></script>` vào `index.html`, sau `lesson17.js`.
-3. Thêm một nút chọn bài trong `index.html` (copy nút bài 17, đổi `data-l="18"`), và thêm `[16,17]` thành `[16,17,18]` ở `js/leaderboard.js`, `js/teacher.js`.
+3. Thêm một nút chọn bài trong `index.html` (copy nút bài 17, đổi `data-l="18"`) và nút `data-tl="18"` ở bảng xếp hạng của chế độ giáo viên; đổi `[16,17]` thành `[16,17,18]` ở `js/leaderboard.js`, `js/teacher.js`, `tests/smoke.js`.
+4. Chạy `npm run check`: mục "Danh sách bài ở các file chưa khớp" chỉ ra chỗ nào còn quên. Ô chọn bài của phòng thi tự lấy mọi bài đã nạp, không cần sửa.
+
+Với Claude Code, skill `/add-lesson 18` làm các bước trên (soạn câu, nối bài, kiểm tra).
 
 Quy ước dữ liệu:
 
@@ -76,6 +95,7 @@ Quy ước dữ liệu:
 - Hết giờ hoặc sai: 0 điểm, chuỗi đứt.
 - Giới hạn thời gian: trắc nghiệm 20 giây, điền từ 15 giây, sửa câu sai 25 giây, sắp xếp câu 45 giây.
 - Xếp hạng: điểm giảm dần, bằng điểm thì ai tổng thời gian ít hơn xếp trên. Mỗi tên chỉ tính kết quả tốt nhất.
+- Trong phòng thi: cùng cách tính, nhưng thời gian đo bằng đồng hồ máy chủ, tính từ lúc câu bắt đầu (sau 3 giây chuẩn bị). Không kịp trả lời thì 0 điểm và đứt chuỗi. Bằng điểm thì xét tổng thời gian của các câu trả lời đúng.
 
 ## Bảng xếp hạng: các lớp dữ liệu
 
@@ -93,12 +113,37 @@ Quy ước dữ liệu:
 
 Dữ liệu: mỗi bài một hash Redis `lb:<bài>`, trường là tên viết thường, tự hết hạn sau 30 ngày không có ai ghi.
 
+## Phòng thi trực tiếp (giáo viên chuyển từng câu)
+
+Chơi cả lớp cùng lúc kiểu Kahoot. Cần bản đã deploy lên Vercel có Upstash và `ADMIN_TOKEN`.
+
+1. Giáo viên vào **Chế độ giáo viên**, mục **Phòng thi trực tiếp**: chọn bài, nhập mật khẩu (`ADMIN_TOKEN`), bấm **Mở phòng**.
+2. Màn hình hiện mã phòng 4 số và mã QR (đường dẫn `…/?room=1234`). Chiếu lên slide.
+3. Học sinh quét QR (hoặc mở trang, nhập mã phòng ở trang đầu), nhập tên, rồi chờ. Học sinh vào phòng chỉ thấy bài giáo viên chọn. Tên trùng với bạn khác thì phải đổi.
+4. Giáo viên thấy danh sách tên, bấm **Bắt đầu**. Mỗi câu có 3 giây chuẩn bị để cả lớp bắt đầu cùng lúc; thời gian tính bằng đồng hồ máy chủ.
+5. Học sinh trả lời xong thì chờ. Khi hết giờ hoặc mọi bạn đã trả lời, đáp án tự hiện (hoặc giáo viên bấm **Hiện đáp án** sớm): máy học sinh hiện đúng/sai, giải thích và thứ hạng; màn hình giáo viên hiện đáp án và top 5.
+6. Giáo viên bấm **Câu tiếp**. Hết câu cuối là bảng kết quả cả phòng có bục top 3; học sinh xem điểm, hạng và các câu cần ôn.
+
+Học sinh tải lại trang vẫn vào lại được phòng với tên cũ; giáo viên tải lại trang thì vào Chế độ giáo viên, bấm "Quay lại phòng đang mở". Phòng tự hết hạn sau 6 giờ. Cách tự làm cũ (chọn bài, làm theo tốc độ riêng) vẫn giữ để ôn ở nhà.
+
+### API `/api/room`
+
+| Lệnh | Việc làm |
+| --- | --- |
+| `GET ?code=1234` | Trạng thái công khai (bài, câu đang làm, giờ bắt đầu/hết giờ, số người; khi hiện đáp án thì kèm bảng xếp hạng). CDN giữ 1 giây, nên cả lớp hỏi mỗi 1,5 giây cũng chỉ tốn khoảng một lần gọi Redis mỗi giây. |
+| `GET ?code=1234&host=1` | Cho giáo viên: danh sách tên, số bạn đã trả lời. Header `x-host-key`. |
+| `POST {action:'create'}` | Mở phòng; cần `x-admin-token`. Trả mã phòng và khoá điều khiển (lưu trên máy giáo viên). |
+| `POST {action:'join'}` / `{action:'answer'}` | Học sinh vào phòng / trả lời (mỗi câu một lần, trong giờ). |
+| `POST {action:'start'│'reveal'│'next'│'end'}` | Giáo viên điều khiển; header `x-host-key`. |
+
+Giới hạn: đúng/sai do máy học sinh chấm rồi gửi lên (như bảng xếp hạng). Tối đa 200 người một phòng.
+
 ## Triển khai lên Vercel
 
 1. Đẩy repo lên GitHub.
 2. Vào Vercel, chọn Add New, Project, import repo. Không cần chọn framework (để "Other"), không cần lệnh build.
 3. Trong dự án, vào tab Storage, chọn Marketplace, thêm **Upstash for Redis**, nối vào dự án. Vercel tự đặt `KV_REST_API_URL` và `KV_REST_API_TOKEN`; `api/leaderboard.js` đọc được cả hai tên này và `UPSTASH_REDIS_REST_*`.
-4. Vào Settings, Environment Variables, thêm `ADMIN_TOKEN` là một mật khẩu giáo viên tự đặt (dùng cho nút "Xoá bảng").
+4. Vào Settings, Environment Variables, thêm `ADMIN_TOKEN` là một mật khẩu giáo viên tự đặt (dùng để mở phòng thi và cho nút "Xoá bảng").
 5. Deploy lại để các biến có hiệu lực.
 6. Mở địa chỉ của dự án, vào chế độ giáo viên, thấy dòng "Bảng chung của cả lớp" là đã nối được. Dán địa chỉ vào ô "Đường dẫn quiz", bấm "Tạo mã QR".
 
@@ -125,4 +170,4 @@ Mọi câu hỏi do người soạn tự viết dựa trên điểm ngữ pháp 
 - Gắn nhãn mức độ khó cho từng câu và cho chọn mức khi chơi (xem `docs/DIFFICULTY.md`).
 - Dựng form góp ý (ô viết tự do cho giáo viên, và một phần cho sinh viên).
 - Làm tiếp các bài khác (13–15 và 18–25) theo cùng khuôn.
-# hanyu-quiz
+- Chạy thử phòng thi trên Vercel + Upstash thật với cả lớp (mới kiểm bằng máy chủ giả lập).

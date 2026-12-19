@@ -1,6 +1,6 @@
 "use strict";
 /* Luồng làm bài: trạng thái, bốc câu, đồng hồ, chấm điểm, thưởng tốc độ và chuỗi đúng. */
-const S={lesson:16,name:'',qs:[],i:0,score:0,correct:0,totalMs:0,log:[],streak:0,bestStreak:0,locked:false,picked:[],limit:20,t0:0,timer:null};
+const S={live:false,lesson:16,name:'',qs:[],i:0,score:0,correct:0,totalMs:0,log:[],streak:0,bestStreak:0,locked:false,picked:[],limit:20,t0:0,timer:null};
 function prep(q){
   if(q.t==='mc')return{...q,opts:shuffle(q.o.map((t,i)=>({t,ok:i===q.a})))};
   const tiles=q.w.map(t=>({t}));let s,n=0;
@@ -39,7 +39,9 @@ function showQ(){
   }else{
     const slot=el('div','slot empty'),pool=el('div','pool');slot.id='slot';pool.id='pool';body.append(slot,pool);renderOrder();
   }
-  S.limit=q.lim||LIM[q.t];S.t0=performance.now();startTimer();
+  S.limit=q.lim||LIM[q.t];S.t0=performance.now();
+  if(S.live)liveTiming();   // phòng thi: thời gian theo đồng hồ máy chủ (js/live.js)
+  startTimer();
 }
 function renderOrder(){
   const q=S.qs[S.i],slot=$('#slot'),pool=$('#pool');
@@ -52,6 +54,7 @@ function renderOrder(){
 function answerMC(k){
   if(S.locked)return;const q=S.qs[S.i];
   const bs=$$('#body .opt');
+  if(S.live){bs[k].classList.add('sel');S.pickK=k;finish(q.opts[k].ok,false);return;}   // phòng thi: chờ giáo viên hiện đáp án
   q.opts.forEach((o,j)=>{if(o.ok)bs[j].classList.add('ok');});
   if(!q.opts[k].ok)bs[k].classList.add('no');
   finish(q.opts[k].ok,false);
@@ -63,6 +66,7 @@ function checkOrder(){
 }
 function finish(ok,timedOut){
   if(S.locked)return;S.locked=true;stopTimer();
+  if(S.live){liveFinish(ok,timedOut);return;}
   const q=S.qs[S.i],lim=S.limit*1000;
   const ms=timedOut?lim:Math.min(performance.now()-S.t0,lim);
   S.streak=ok?S.streak+1:0;S.bestStreak=Math.max(S.bestStreak,S.streak);

@@ -14,12 +14,14 @@ Người dùng là giáo viên dạy tiếng Trung giản thể cho sinh viên c
 - Điểm: đúng + thưởng tốc độ + thưởng đúng liên tiếp. Có bục top 3 để chiếu lên lớp.
 - Bài đang có: 16 (存现句, 越来越 / 越……越……) và 17 (把字句).
 - Thang độ khó 4 mức: xem `docs/DIFFICULTY.md`. Chưa cài vào code.
+- Bảng xếp hạng chung: Vercel + Upstash (`api/leaderboard.js`).
+- Phòng thi trực tiếp kiểu Kahoot (`api/room.js`, `js/live.js`): giáo viên chọn bài, mở phòng, chiếu QR; học sinh vào phòng, nhập tên, chờ; giáo viên bấm Bắt đầu và chuyển TỪNG CÂU (cả lớp cùng một câu). Cách tự làm cũ vẫn giữ để ôn ở nhà.
 
 ## Việc chưa làm
 
 1. **Form góp ý** của giáo viên: phần lớn là ô viết tự do (câu sai hoặc lỗi, tính năng muốn thêm, cảm nhận chung), kèm một phần riêng cho sinh viên về trải nghiệm khi chơi. Câu hỏi nên soạn theo góc nhìn người dạy học hiệu quả. Đã có vài góp ý ban đầu: giáo viên chơi thử thấy không vướng gì đáng kể, muốn thêm sửa câu sai và điền từ (đã làm).
 2. **Cài thang độ khó** vào code (xem `docs/DIFFICULTY.md`) và soạn thêm câu.
-3. **Bảng xếp hạng thật cho lớp**: chưa quyết định giữa tự host kèm Firebase hoặc Supabase, giữ cách mã kết quả, hoặc dùng Kahoot cho phần trắc nghiệm.
+3. **Chạy thật trên Vercel + Upstash**: code bảng xếp hạng và phòng thi đã có, mới kiểm bằng Redis giả; cần deploy và thử với cả lớp.
 4. **Bài 13 đến 15 và 18 đến 25** theo cùng khuôn.
 5. **Giáo viên duyệt nội dung** các câu đã soạn, nhất là quy tắc về 把 (没 và 应该 đứng trước 把, động từ cảm nhận không dùng với 把) vì chưa đối chiếu hết với sách.
 
@@ -35,7 +37,7 @@ Bản đầu tiên chạy dưới dạng artifact trên claude.ai (một trang H
 
 ## Kiểm thử
 
-`npm test` chạy `tests/smoke.js` và `tests/api.test.js`. API được test bằng Redis giả trong bộ nhớ (`tests/fake-redis.js`), CHƯA từng chạy với Upstash thật. Lần deploy đầu tiên cần tự thử một lượt nộp bài và xem bảng. `tests/smoke.js` bằng jsdom, hai kịch bản (không có máy chủ, và có API giả lập): chơi trọn một bài mỗi bài (16 và 17), kiểm tra đủ 20 câu, đủ bốn dạng, sticker, màn hình kết quả, bục top 3, nhập mã kết quả của giáo viên, và chơi đúng cả 20 câu để kiểm tra điểm. Bài test chưa kiểm tra giao diện thật trên điện thoại. Ai làm tiếp nên tự chơi thử trên một điện thoại thật (cỡ chữ, nút bấm, ghép từ bằng cách chạm) trước khi đưa vào lớp.
+`npm test` chạy `scripts/check-lessons.js`, `tests/smoke.js`, `tests/api.test.js` và `tests/room.test.js`. `smoke.js` có thêm kịch bản phòng thi: một giáo viên và hai học sinh chơi trọn 20 câu bài 17 qua API phòng giả lập. API được test bằng Redis giả trong bộ nhớ (`tests/fake-redis.js`), CHƯA từng chạy với Upstash thật. Lần deploy đầu tiên cần tự thử một lượt nộp bài và xem bảng. `tests/smoke.js` bằng jsdom, hai kịch bản (không có máy chủ, và có API giả lập): chơi trọn một bài mỗi bài (16 và 17), kiểm tra đủ 20 câu, đủ bốn dạng, sticker, màn hình kết quả, bục top 3, nhập mã kết quả của giáo viên, và chơi đúng cả 20 câu để kiểm tra điểm. Bài test chưa kiểm tra giao diện thật trên điện thoại. Ai làm tiếp nên tự chơi thử trên một điện thoại thật (cỡ chữ, nút bấm, ghép từ bằng cách chạm) trước khi đưa vào lớp.
 
 ## Lưu ý khi sửa
 

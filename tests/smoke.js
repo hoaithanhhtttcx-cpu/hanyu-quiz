@@ -1,16 +1,21 @@
 'use strict';
-/* Chạy thử toàn bộ trang bằng jsdom, hai kịch bản: (A) không có máy chủ, (B) có API bảng xếp hạng giả lập. */
+/* Chạy thử toàn bộ trang bằng jsdom, ba kịch bản: (A) không có máy chủ, (B) có API bảng xếp hạng giả lập,
+   (C) phòng thi trực tiếp: một giáo viên và hai học sinh dùng chung API phòng giả lập. */
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 const fakeRedis = require('./fake-redis');
 const { makeHandler } = require('../api/leaderboard');
+const room = require('../api/room');
+const realPerf = require('perf_hooks').performance;
 
 let failed = 0;
 const chk = (name, cond) => { console.log((cond ? 'PASS ' : 'FAIL ') + name); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function open(extra) {
-  const dom = await JSDOM.fromFile(path.join(__dirname, '..', 'index.html'), {
+async function open(extra, query) {
+  const file = path.join(__dirname, '..', 'index.html');
+  const dom = await JSDOM.fromFile(file, {
+    url: 'file://' + file + (query || ''),
     runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: new VirtualConsole(),   // không in thông báo khi không tải được thư viện QR từ mạng
     beforeParse(w) { let t = 0; w.performance.now = () => (t += 1500);   // đồng hồ giả: mỗi lần đọc nhích 1,5 giây như người thật đang làm bài
       w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}; if (extra) extra(w); }
@@ -93,6 +98,70 @@ function play(p, L, name, how) {          // how: 'right' | 'first'
   chk('đúng mật khẩu thì xoá được bảng', /Đã xoá/.test(p2.$('#boardMsg').textContent) && !p2.$('#tBoard').textContent.includes('Lan'));
   chk('số lần gọi GET ít (không tự gọi liên tục)', gets - after < 8);
   chk('không lỗi script (API)', p.errs.length === 0 && p2.errs.length === 0);
+
+  console.log('== C. Phòng thi trực tiếp (giáo viên chuyển từng câu) ==');
+  /* Đồng hồ máy chủ giả: shift nhảy qua 3 giây chuẩn bị của mỗi câu cho test chạy nhanh. Các máy tự đồng bộ theo giờ máy chủ. */
+  let shift = 0;
+  const lbH = makeHandler(() => redis), roomH = room.makeHandler(() => redis, () => Date.now() + shift);
+  const mock2 = (url, o = {}) => new Promise(resolve => {
+    const method = o.method || 'GET', headers = {};
+    for (const k in (o.headers || {})) headers[k.toLowerCase()] = o.headers[k];
+    const res = { code: 200, setHeader() {}, status(c) { this.code = c; return this; },
+      json(b) { const code = this.code; resolve({ ok: code < 400, status: code, json: async () => JSON.parse(JSON.stringify(b)) }); } };
+    (String(url).startsWith('api/room') ? roomH : lbH)({ method, url: '/' + url, headers, body: o.body && JSON.parse(o.body) }, res);
+  });
+  const liveWin = w => { w.fetch = mock2; w.LIVE_POLL = 40; w.performance.now = () => realPerf.now(); };
+  const until = async (cond, ms = 3000) => { const t = Date.now(); while (!cond()) { if (Date.now() - t > ms) return false; await sleep(20); } return true; };
+  const T = await open(liveWin);
+  T.$('#toTeacher').click(); await sleep(100);
+  chk('phòng: có chọn bài và nút Mở phòng', T.$('#rlesson').options.length === 2 && !T.$('#mkroom').disabled);
+  T.$('#rlesson').value = '17'; T.$('#rtoken').value = 'sai'; T.$('#mkroom').click(); await sleep(150);
+  chk('phòng: sai mật khẩu thì không mở', /chưa đúng/.test(T.$('#roomMsg').textContent) && T.vis('teacher'));
+  T.$('#rtoken').value = 'giao-vien-123'; T.$('#mkroom').click();
+  await until(() => T.vis('host') && /^\d{4}$/.test(T.$('#hCode').textContent));
+  const code = T.$('#hCode').textContent;
+  chk('phòng: giáo viên thấy mã phòng và đường dẫn ?room=', /^\d{4}$/.test(code) && T.$('#hLink').textContent.endsWith('?room=' + code) && T.$('#hStart').disabled);
+  // Học sinh 1 quét QR (mở đường dẫn ?room=), học sinh 2 nhập mã ở trang đầu
+  const A = await open(liveWin, '?room=' + code), B = await open(liveWin);
+  await until(() => !A.$('#jGo').disabled);
+  chk('phòng: quét QR vào thẳng phòng, thấy đúng bài, không thấy trang chọn bài', A.vis('join') && /把字句/.test(A.$('#jLesson').textContent));
+  A.$('#jName').value = 'Lan'; A.$('#jGo').click();
+  B.$('#roomin').value = code; B.$('#roomgo').click(); await until(() => !B.$('#jGo').disabled);
+  B.$('#jName').value = 'lan'; B.$('#jGo').click(); await until(() => /đã có bạn khác/.test(B.$('#jMsg').textContent));
+  chk('phòng: trùng tên thì báo đổi tên', /đã có bạn khác/.test(B.$('#jMsg').textContent));
+  B.$('#jName').value = 'Minh'; B.$('#jGo').click();
+  await until(() => T.$('#hCount').textContent === '2');
+  chk('phòng: học sinh chờ, giáo viên thấy 2 tên và nút Bắt đầu', /Chờ giáo viên bắt đầu/.test(A.$('#jStatus').textContent) && T.$('#hNames').textContent.includes('Minh') && !T.$('#hStart').disabled);
+  chk('phòng: chưa bắt đầu thì học sinh chưa thấy câu hỏi', !A.vis('quiz') && !B.vis('quiz'));
+  T.$('#hStart').click(); await sleep(150);
+  chk('phòng: sau khi bấm Bắt đầu có 3 giây chuẩn bị', /Chuẩn bị/.test(A.$('#jStatus').textContent) && !A.vis('quiz'));
+  const qs = T.w.eval('LESSONS[17].qs'); let okA = true, sync = true;
+  for (let i = 0; i < qs.length; i++) {
+    shift += 3000;   // bỏ qua 3 giây chuẩn bị
+    if (!await until(() => A.vis('quiz') && B.vis('quiz') && A.w.eval('S.i') === i && B.w.eval('S.i') === i && !A.w.eval('S.locked') && !B.w.eval('S.locked'))) { sync = false; break; }
+    // Lan trả lời đúng hết; Minh sai các câu chẵn
+    for (const [p, right] of [[A, true], [B, i % 2 === 1]]) {
+      const q = p.w.eval('S.qs[S.i]');
+      if (q.t === 'mc') p.$$('#body .opt')[q.opts.findIndex(o => right ? o.ok : !o.ok)].click();
+      else { if (right) for (const tok of q.w) p.$$('#pool .tile').find(x => x.textContent === tok).click(); else p.$$('#pool .tile')[0].click(); p.$('#chk').click(); }
+    }
+    if (i === 0) chk('phòng: trả lời xong thì chờ, chưa hiện đáp án', /Chờ giáo viên/.test(A.$('#fbE').textContent) && A.$('#fbA').textContent === '');
+    // mọi bạn đã trả lời: giáo viên tự hiện đáp án
+    if (!await until(() => !T.$('#hNext').classList.contains('hide') && /hạng/.test(A.$('#fbR').textContent) && /hạng/.test(B.$('#fbR').textContent))) { sync = false; break; }
+    if (i === 0) {
+      chk('phòng: hiện đáp án trên máy học sinh và màn hình giáo viên', /Đúng rồi/.test(A.$('#fbT').textContent) && /Chưa đúng/.test(B.$('#fbT').textContent) && /Đáp án/.test(T.$('#hAnsT').textContent));
+      chk('phòng: học sinh không tự sang câu tiếp được', A.$('#next').classList.contains('hide') && /Chờ giáo viên chuyển câu/.test(A.$('#fbR').textContent));
+    }
+    okA = okA && /Đúng rồi/.test(A.$('#fbT').textContent);
+    T.$('#hNext').click();
+  }
+  chk('phòng: cả 20 câu, hai máy luôn cùng một câu', sync);
+  await until(() => A.vis('result') && B.vis('result') && !T.$('#hEnd').classList.contains('hide'));
+  chk('phòng: kết thúc, Lan đúng 20/20 hạng #1, Minh hạng #2', okA && A.$('#rOk').textContent === '20/20' && A.$('#rRank').textContent === '#1' && B.$('#rRank').textContent === '#2' && B.$('#rOk').textContent === '10/20');
+  chk('phòng: giáo viên thấy bục top 3 của cả phòng', !!T.$('#hBoard .podium') && T.$('#hBoard').textContent.includes('Lan'));
+  chk('phòng: Minh thấy câu cần ôn, không có mã kết quả', !B.$('#missCard').classList.contains('hide') && B.$('#rCodeWrap').classList.contains('hide'));
+  chk('phòng: không lỗi script', T.errs.length === 0 && A.errs.length === 0 && B.errs.length === 0);
+  [T, A, B].forEach(p => p.w.close());
 
   console.log(failed ? `\n${failed} bài test lỗi` : '\nTất cả bài test đạt');
   process.exit(failed ? 1 : 0);
