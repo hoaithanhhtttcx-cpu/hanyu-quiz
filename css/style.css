@@ -80,3 +80,20 @@ tr.me td{font-weight:700;background:var(--soft)}
 @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
 @keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
 .link{background:none;border:0;color:var(--mute);text-decoration:underline;padding:8px 0;font-size:14px}
+
+/* ---- Phòng thi trực tiếp ---- */
+body.wide main{max-width:980px}
+select{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;padding:10px 14px}
+.fb.wait{background:var(--soft);border:1.5px solid var(--line)}
+.opt.sel{border-color:var(--gold);background:var(--soft)}
+.rankline{font-weight:700;margin:4px 0 2px}
+.count{font-size:56px;font-weight:800;line-height:1.1;color:var(--red)}
+.code-big{font-size:72px;font-weight:800;letter-spacing:.12em;color:var(--red);line-height:1.1;margin:4px 0}
+#hQr{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:max-content;margin:8px auto}
+#hQr:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-weight:600}
+.hTime{font-size:28px;color:var(--red);font-variant-numeric:tabular-nums}
+.hopt{cursor:default}
+.grid2{display:grid;grid-template-columns:1fr;gap:0 12px}
+@media (min-width:760px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.wide .prompt{font-size:28px}body.wide .opt{font-size:24px}}

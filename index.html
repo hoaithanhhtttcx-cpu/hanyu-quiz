@@ -22,6 +22,10 @@
     <p class="note">20 câu: 6 trắc nghiệm, 5 sắp xếp câu, 5 sửa câu sai, 4 điền từ. Đúng được 100 điểm, thêm tối đa 50 điểm thưởng tốc độ và thưởng khi đúng liên tiếp.</p>
     <button class="btn" id="start">Bắt đầu</button>
   </div>
+  <div class="card">
+    <label for="roomin" style="margin-top:0">Vào phòng thi của lớp (mã 4 số giáo viên đưa)</label>
+    <div class="row"><input type="text" id="roomin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Ví dụ: 4821"><button class="btn small" id="roomgo" style="flex:none">Vào phòng</button></div>
+  </div>
   <button class="link" id="toTeacher">Chế độ giáo viên (mã QR, bảng xếp hạng)</button>
 </section>
 
@@ -37,6 +41,7 @@
     <div class="row hide" id="orderBtns"><button class="btn ghost" id="clr">Làm lại</button><button class="btn" id="chk">Kiểm tra</button></div>
     <div class="fb hide" id="fb" aria-live="polite">
       <div id="stk"></div><h3 id="fbT"></h3><div class="ans" id="fbA"></div><p id="fbE"></p>
+      <div class="rankline hide" id="fbR"></div>
       <button class="btn" id="next">Câu tiếp</button>
     </div>
   </div>
@@ -51,17 +56,90 @@
     <div class="sub" style="margin:0">điểm</div>
     <div class="stats"><div><b id="rOk"></b>câu đúng</div><div><b id="rTime"></b>tổng thời gian</div><div><b id="rRank"></b>hạng</div></div>
     <div class="note" id="rSave"></div>
-    <div class="note">Mã kết quả (đọc cho giáo viên nếu bảng chung chưa hoạt động):</div>
-    <div class="code" id="rCode"></div>
+    <div id="rCodeWrap">
+      <div class="note">Mã kết quả (đọc cho giáo viên nếu bảng chung chưa hoạt động):</div>
+      <div class="code" id="rCode"></div>
+    </div>
   </div>
   <div class="card"><h2>Bảng xếp hạng</h2><div id="rBoard"></div></div>
   <div class="card" id="missCard"><h2>Ôn lại câu sai</h2><div id="miss"></div></div>
   <div class="row"><button class="btn ghost" id="again">Chơi lại</button><button class="btn" id="home2">Về trang đầu</button></div>
 </section>
 
+<!-- JOIN: học sinh vào phòng thi, nhập tên, chờ giáo viên -->
+<section id="join" class="hide">
+  <h1>Phòng <span id="jCode"></span></h1>
+  <p class="sub" id="jLesson"></p>
+  <div class="card" id="jForm">
+    <label for="jName" style="margin-top:0">Tên của bạn</label>
+    <input type="text" id="jName" maxlength="20" autocomplete="off" placeholder="Ví dụ: Lan 12A">
+    <div style="height:12px"></div>
+    <button class="btn" id="jGo">Vào phòng</button>
+    <div class="note" id="jMsg" aria-live="polite"></div>
+  </div>
+  <div class="card hide" id="jWait" style="text-align:center" aria-live="polite">
+    <h2 id="jHello"></h2>
+    <div class="count" id="jBig"></div>
+    <p id="jStatus"></p>
+    <p class="note" id="jCount"></p>
+  </div>
+  <button class="link" id="jHome">Rời phòng, về trang đầu</button>
+</section>
+
+<!-- HOST: giáo viên điều khiển phòng thi (chiếu lên màn hình lớp) -->
+<section id="host" class="hide">
+  <div class="top"><span id="hTitle"></span><span id="hCodeSmall"></span></div>
+  <div id="hLobby" class="hide">
+    <div class="grid2">
+      <div class="card" style="text-align:center">
+        <div class="note" style="margin-top:0">Quét mã hoặc vào trang và nhập mã phòng</div>
+        <div class="code-big" id="hCode"></div>
+        <div id="hQr"></div>
+        <div class="note" id="hLink" style="word-break:break-all"></div>
+      </div>
+      <div class="card">
+        <h2><span id="hCount">0</span> bạn đã vào phòng</h2>
+        <div class="chips" id="hNames"></div>
+        <div style="height:12px"></div>
+        <button class="btn" id="hStart" disabled>Bắt đầu</button>
+      </div>
+    </div>
+  </div>
+  <div id="hQ" class="hide">
+    <div class="card">
+      <div class="top"><span id="hQno"></span><span class="hTime" id="hTime"></span></div>
+      <span class="kind" id="hKind"></span>
+      <div class="prompt" id="hPrompt"></div>
+      <div class="sent hide" id="hSent"></div>
+      <div id="hOpts"></div>
+      <div class="fb ok hide" id="hAns"><h3 id="hAnsT"></h3><p id="hAnsE"></p></div>
+      <p class="note" id="hAnswered"></p>
+      <div class="row"><button class="btn" id="hReveal">Hiện đáp án</button><button class="btn hide" id="hNext">Câu tiếp</button></div>
+    </div>
+    <div class="card hide" id="hTopCard"><h2>Bảng xếp hạng</h2><div id="hTop"></div></div>
+  </div>
+  <div id="hEnd" class="hide">
+    <div class="card"><h2>Kết quả cả phòng</h2><div id="hBoard"></div></div>
+  </div>
+  <div class="note" id="hMsg" aria-live="polite"></div>
+  <div class="row"><button class="btn ghost" id="hEndBtn">Kết thúc phòng</button><button class="btn ghost" id="hBack">Về chế độ giáo viên</button></div>
+</section>
+
 <!-- TEACHER -->
 <section id="teacher" class="hide">
   <h1>Chế độ giáo viên</h1>
+  <div class="card" id="roomCard">
+    <h2>Phòng thi trực tiếp</h2>
+    <p class="note" style="margin-top:0">Chọn bài và mở phòng, rồi chiếu mã QR lên slide. Học sinh quét mã, nhập tên và chờ. Bạn bấm Bắt đầu và chuyển từng câu, cả lớp làm cùng một câu một lúc.</p>
+    <label for="rlesson">Bài</label>
+    <select id="rlesson"></select>
+    <label for="rtoken">Mật khẩu giáo viên</label>
+    <input type="password" id="rtoken" autocomplete="off" placeholder="ADMIN_TOKEN">
+    <div style="height:12px"></div>
+    <button class="btn" id="mkroom">Mở phòng</button>
+    <button class="btn ghost hide" id="resumeroom" style="margin-top:8px"></button>
+    <div class="note" id="roomMsg" aria-live="polite"></div>
+  </div>
   <div class="card">
     <h2>Mã QR cho học sinh</h2>
     <label for="qrlink" style="margin-top:0">Đường dẫn quiz</label>
@@ -106,6 +184,7 @@
 <script src="js/stickers.js"></script>
 <script src="js/result.js"></script>
 <script src="js/teacher.js"></script>
+<script src="js/live.js"></script>
 <script src="js/main.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>

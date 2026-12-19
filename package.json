@@ -5,7 +5,7 @@
   "description": "Quiz ngữ pháp 汉语教程 第二册下 cho lớp học: trang tĩnh kèm API bảng xếp hạng trên Vercel",
   "scripts": {
     "dev": "python3 -m http.server 8000",
-    "test": "node scripts/check-lessons.js && node tests/smoke.js && node tests/api.test.js",
+    "test": "node scripts/check-lessons.js && node tests/smoke.js && node tests/api.test.js && node tests/room.test.js",
     "check": "node scripts/check-lessons.js",
     "shots": "node scripts/screenshot.js"
   },
