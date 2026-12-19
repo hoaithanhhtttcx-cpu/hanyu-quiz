@@ -20,13 +20,16 @@ async function roomApi(method,params,body,headers){
 const LV={code:null,name:'',pid:'',room:null,off:0,poll:null,wake:null,qi:-1,revealed:-1,ans:null,score:0,log:{},on:false};
 const sNow=()=>Date.now()+LV.off;
 function liveStop(){LV.on=false;clearTimeout(LV.poll);clearTimeout(LV.wake);S.live=false;stopTimer();}
+function jHomeText(t){const b=$('#jHome');if(!b.dataset.sure)b.textContent=t;}
 function liveWait(title,big,status){
+  jHomeText(LV.on?'Rời phòng':'Về trang đầu');
   show('join');$('#jForm').classList.add('hide');$('#jWait').classList.remove('hide');
   $('#jHello').textContent=title;$('#jBig').textContent=big||'';$('#jStatus').textContent=status||'';
 }
 async function liveOpen(code){
   code=String(code||'').trim();
   liveStop();LV.code=code;LV.room=null;
+  delete $('#jHome').dataset.sure;jHomeText('Nhầm phòng? Về trang đầu');
   show('join');$('#jCode').textContent=code;$('#jLesson').textContent='';$('#jMsg').textContent='';
   $('#jForm').classList.remove('hide');$('#jWait').classList.add('hide');$('#jGo').disabled=true;
   if(!/^\d{4}$/.test(code)){$('#jMsg').textContent='Mã phòng gồm 4 chữ số.';return;}
@@ -37,7 +40,7 @@ async function liveOpen(code){
   if(r.body.state==='end'){$('#jMsg').textContent='Phòng này đã kết thúc.';return;}
   $('#jGo').disabled=false;
   const saved=lsGet(LIVE_KEY);
-  if(saved&&saved.code===code&&saved.name){$('#jName').value=saved.name;liveJoin();}
+  if(saved&&saved.code===code&&saved.name){$('#jName').value=saved.name;if(!saved.left)liveJoin();}   // left: bạn đã bấm Rời phòng, không tự vào lại
   else $('#jName').focus();
 }
 async function liveJoin(){
@@ -145,6 +148,14 @@ function liveEnd(r){
   $('#missCard').classList.toggle('hide',!wrong.length);
   const m=$('#miss');m.replaceChildren();
   wrong.forEach(x=>{const d=el('div','miss');d.append(el('div','',x.q.q),el('b','',x.q.t==='mc'?x.q.opts.find(o=>o.ok).t:x.q.w.join('')+'。'),el('div','note',x.q.e));m.append(d);});
+}
+
+/* Rời phòng: giữ lại khoá người chơi (pid) để nếu vào lại đúng phòng với cùng tên thì vẫn giữ điểm. */
+function liveLeave(){
+  const s=lsGet(LIVE_KEY);liveStop();
+  lsSet(LIVE_KEY,s&&s.code?Object.assign({},s,{left:true}):null);
+  try{if(/[?&]room=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+  show('home');gateRender();
 }
 
 /* ================= Giáo viên ================= */

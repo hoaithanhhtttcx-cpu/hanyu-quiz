@@ -8,6 +8,7 @@ function prep(q){
   return{...q,tiles:s};
 }
 function startQuiz(){
+  if(gateState(S.lesson)!=='open'){gateRetry();return;}   // bài đang khoá (xem js/practice.js)
   const name=cleanName($('#name').value);
   if(!name){$('#name').focus();return;}
   S.name=name;S.qs=LESSONS[S.lesson].qs.map(prep);

@@ -24,6 +24,15 @@ label{display:block;font-weight:600;margin:12px 0 6px}
 .lesson[aria-pressed=true]{border-color:var(--red);background:var(--soft)}
 .lesson b{display:block;font-size:17px}
 .lesson span{color:var(--mute);font-size:14px}
+.lesson .lk{display:block;margin-top:4px;font-size:13px;font-weight:600;color:var(--gold)}
+.lesson .lk:empty{display:none}
+.lesson .lk.live{color:var(--red)}
+.lesson.locked b{opacity:.65}
+.grow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.grow:last-child{border-bottom:0}
+.grow>div{flex:1;min-width:0}
+.grow .note{margin:2px 0 0}
+.grow .btn{flex:none}
 .hide{display:none!important}
 .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
 .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px}

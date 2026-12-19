@@ -53,10 +53,12 @@ js/
   result.js         Màn hình kết quả
   teacher.js        Chế độ giáo viên: QR, nhập mã kết quả
   live.js           Phòng thi trực tiếp: học sinh vào phòng, giáo viên điều khiển từng câu
+  practice.js       Khoá tự ôn: bài nào học sinh được tự làm ở trang đầu
   main.js           Gắn sự kiện, khởi động
 api/leaderboard.js  Hàm Vercel: bảng xếp hạng chung (Upstash Redis)
 api/room.js         Hàm Vercel: phòng thi trực tiếp (Upstash Redis)
-tests/              smoke.js (chạy trọn trang bằng jsdom, cả phòng thi), api.test.js, room.test.js, fake-redis.js
+api/practice.js     Hàm Vercel: khoá/mở bài cho tự ôn (Upstash Redis)
+tests/              smoke.js (chạy trọn trang bằng jsdom, cả phòng thi và khoá tự ôn), api.test.js, room.test.js, practice.test.js, fake-redis.js
 docs/               Thang độ khó, tài liệu bàn giao
 ```
 
@@ -77,7 +79,8 @@ LESSONS[18]={title:'Bài 18 · …',qs:mix([
 
 2. Thêm `<script src="js/data/lesson18.js"></script>` vào `index.html`, sau `lesson17.js`.
 3. Thêm một nút chọn bài trong `index.html` (copy nút bài 17, đổi `data-l="18"`) và nút `data-tl="18"` ở bảng xếp hạng của chế độ giáo viên; đổi `[16,17]` thành `[16,17,18]` ở `js/leaderboard.js`, `js/teacher.js`, `tests/smoke.js`.
-4. Chạy `npm run check`: mục "Danh sách bài ở các file chưa khớp" chỉ ra chỗ nào còn quên. Ô chọn bài của phòng thi tự lấy mọi bài đã nạp, không cần sửa.
+4. Chạy `npm run check`: mục "Danh sách bài ở các file chưa khớp" chỉ ra chỗ nào còn quên. Ô chọn bài của phòng thi và danh sách "Cho học sinh tự ôn" tự lấy mọi bài đã nạp, không cần sửa.
+5. Trên bản Vercel, bài mới mặc định khoá tự ôn: học sinh chỉ làm được trong phòng thi cho tới khi giáo viên mở bài trong chế độ giáo viên.
 
 Với Claude Code, skill `/add-lesson 18` làm các bước trên (soạn câu, nối bài, kiểm tra).
 
@@ -124,7 +127,30 @@ Chơi cả lớp cùng lúc kiểu Kahoot. Cần bản đã deploy lên Vercel c
 5. Học sinh trả lời xong thì chờ. Khi hết giờ hoặc mọi bạn đã trả lời, đáp án tự hiện (hoặc giáo viên bấm **Hiện đáp án** sớm): máy học sinh hiện đúng/sai, giải thích và thứ hạng; màn hình giáo viên hiện đáp án và top 5.
 6. Giáo viên bấm **Câu tiếp**. Hết câu cuối là bảng kết quả cả phòng có bục top 3; học sinh xem điểm, hạng và các câu cần ôn.
 
-Học sinh tải lại trang vẫn vào lại được phòng với tên cũ; giáo viên tải lại trang thì vào Chế độ giáo viên, bấm "Quay lại phòng đang mở". Phòng tự hết hạn sau 6 giờ. Cách tự làm cũ (chọn bài, làm theo tốc độ riêng) vẫn giữ để ôn ở nhà.
+Học sinh tải lại trang vẫn vào lại được phòng với tên cũ; giáo viên tải lại trang thì vào Chế độ giáo viên, bấm "Quay lại phòng đang mở". Phòng tự hết hạn sau 6 giờ. Cách tự làm cũ (chọn bài, làm theo tốc độ riêng) vẫn giữ để ôn ở nhà, nhưng bị khoá theo mục "Khoá tự ôn" bên dưới.
+
+Nút rời phòng: ở bước nhập tên ghi "Nhầm phòng? Về trang đầu" (cho bạn quét nhầm mã). Đã vào phòng thì ghi "Rời phòng" và phải bấm hai lần mới rời, tránh chạm nhầm. Rời phòng xong, tải lại trang không tự vào lại; mở lại đúng phòng với cùng tên thì vẫn giữ điểm.
+
+## Khoá tự ôn
+
+Để học sinh không xem trước câu hỏi trước giờ thi, chế độ tự làm ở trang đầu bị khoá theo ba quy tắc:
+
+1. Bài mới mặc định **khoá**: học sinh chỉ làm được trong phòng thi giáo viên mở.
+2. Giáo viên vào **Chế độ giáo viên**, mục **Cho học sinh tự ôn**, nhập mật khẩu (`ADMIN_TOKEN`) và bấm **Mở cho tự ôn** / **Khoá lại** cho từng bài. Máy học sinh cập nhật sau khoảng 15 giây, hoặc ngay khi bấm Bắt đầu.
+3. Bài đang có phòng thi thì **tự khoá** tới khi phòng kết thúc (hoặc hết hạn 6 giờ), kể cả khi đã mở cho tự ôn. Phòng kết thúc thì bài trở lại trạng thái giáo viên đã chọn.
+
+Không có máy chủ (mở file trên máy, artifact trên claude.ai) thì không khoá gì, học sinh tự làm được mọi bài.
+
+Giới hạn: câu hỏi và đáp án vẫn nằm trong file JS công khai (`js/data/lessonN.js`), nên khoá này chỉ chặn ở giao diện. Người biết mở mã nguồn trang vẫn đọc được. Muốn chặn hẳn thì máy chủ phải giữ câu hỏi và gửi từng câu khi giáo viên chuyển câu.
+
+### API `/api/practice`
+
+| Lệnh | Việc làm |
+| --- | --- |
+| `GET` | Trả `{ok, open:[16], live:[17]}`: bài giáo viên đã mở, bài đang có phòng thi. Bài được tự ôn khi có trong `open` và không có trong `live`. CDN giữ 3 giây. |
+| `POST` | Body `{lesson, open:true\|false}`, header `x-admin-token`. Trả trạng thái mới. |
+
+Dữ liệu: hash Redis `practice` (bài đã mở) và hash `live` (mã phòng đang mở → bài, giờ hết hạn), do `api/room.js` ghi khi mở, điều khiển và kết thúc phòng.
 
 ### API `/api/room`
 
@@ -143,7 +169,7 @@ Giới hạn: đúng/sai do máy học sinh chấm rồi gửi lên (như bảng
 1. Đẩy repo lên GitHub.
 2. Vào Vercel, chọn Add New, Project, import repo. Không cần chọn framework (để "Other"), không cần lệnh build.
 3. Trong dự án, vào tab Storage, chọn Marketplace, thêm **Upstash for Redis**, nối vào dự án. Vercel tự đặt `KV_REST_API_URL` và `KV_REST_API_TOKEN`; `api/leaderboard.js` đọc được cả hai tên này và `UPSTASH_REDIS_REST_*`.
-4. Vào Settings, Environment Variables, thêm `ADMIN_TOKEN` là một mật khẩu giáo viên tự đặt (dùng để mở phòng thi và cho nút "Xoá bảng").
+4. Vào Settings, Environment Variables, thêm `ADMIN_TOKEN` là một mật khẩu giáo viên tự đặt (dùng để mở phòng thi, khoá/mở tự ôn và cho nút "Xoá bảng").
 5. Deploy lại để các biến có hiệu lực.
 6. Mở địa chỉ của dự án, vào chế độ giáo viên, thấy dòng "Bảng chung của cả lớp" là đã nối được. Dán địa chỉ vào ô "Đường dẫn quiz", bấm "Tạo mã QR".
 

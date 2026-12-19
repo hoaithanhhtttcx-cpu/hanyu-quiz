@@ -21,6 +21,7 @@
     <button class="lesson" data-l="17" aria-pressed="false"><b>Bài 17 · 把字句</b><span>Câu chữ 把: 把 + tân ngữ + động từ + 在/到/给/成</span></button>
     <p class="note">20 câu: 6 trắc nghiệm, 5 sắp xếp câu, 5 sửa câu sai, 4 điền từ. Đúng được 100 điểm, thêm tối đa 50 điểm thưởng tốc độ và thưởng khi đúng liên tiếp.</p>
     <button class="btn" id="start">Bắt đầu</button>
+    <div class="note" id="startMsg" aria-live="polite"></div>
   </div>
   <div class="card">
     <label for="roomin" style="margin-top:0">Vào phòng thi của lớp (mã 4 số giáo viên đưa)</label>
@@ -140,6 +141,16 @@
     <button class="btn ghost hide" id="resumeroom" style="margin-top:8px"></button>
     <div class="note" id="roomMsg" aria-live="polite"></div>
   </div>
+  <div class="card" id="gateCard">
+    <h2>Cho học sinh tự ôn</h2>
+    <p class="note" style="margin-top:0">Bài mới mặc định khoá: học sinh chỉ làm được trong phòng thi bạn mở. Mở một bài để học sinh tự làm ở trang đầu (ôn ở nhà). Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
+    <div id="gateAuth">
+      <label for="ptoken">Mật khẩu giáo viên</label>
+      <input type="password" id="ptoken" autocomplete="off" placeholder="ADMIN_TOKEN">
+    </div>
+    <div id="gateRows"></div>
+    <div class="note" id="gateMsg" aria-live="polite"></div>
+  </div>
   <div class="card">
     <h2>Mã QR cho học sinh</h2>
     <label for="qrlink" style="margin-top:0">Đường dẫn quiz</label>
@@ -185,6 +196,7 @@
 <script src="js/result.js"></script>
 <script src="js/teacher.js"></script>
 <script src="js/live.js"></script>
+<script src="js/practice.js"></script>
 <script src="js/main.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>

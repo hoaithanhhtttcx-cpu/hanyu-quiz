@@ -16,6 +16,7 @@ Người dùng là giáo viên dạy tiếng Trung giản thể cho sinh viên c
 - Thang độ khó 4 mức: xem `docs/DIFFICULTY.md`. Chưa cài vào code.
 - Bảng xếp hạng chung: Vercel + Upstash (`api/leaderboard.js`).
 - Phòng thi trực tiếp kiểu Kahoot (`api/room.js`, `js/live.js`): giáo viên chọn bài, mở phòng, chiếu QR; học sinh vào phòng, nhập tên, chờ; giáo viên bấm Bắt đầu và chuyển TỪNG CÂU (cả lớp cùng một câu). Cách tự làm cũ vẫn giữ để ôn ở nhà.
+- Khoá tự ôn (`api/practice.js`, `js/practice.js`): bài mới mặc định khoá, giáo viên mở từng bài trong chế độ giáo viên, bài đang có phòng thi tự khoá tới khi phòng kết thúc. Chỉ là khoá giao diện: câu hỏi vẫn nằm trong JS công khai (xem README mục "Khoá tự ôn").
 
 ## Việc chưa làm
 
@@ -37,7 +38,7 @@ Bản đầu tiên chạy dưới dạng artifact trên claude.ai (một trang H
 
 ## Kiểm thử
 
-`npm test` chạy `scripts/check-lessons.js`, `tests/smoke.js`, `tests/api.test.js` và `tests/room.test.js`. `smoke.js` có thêm kịch bản phòng thi: một giáo viên và hai học sinh chơi trọn 20 câu bài 17 qua API phòng giả lập. API được test bằng Redis giả trong bộ nhớ (`tests/fake-redis.js`), CHƯA từng chạy với Upstash thật. Lần deploy đầu tiên cần tự thử một lượt nộp bài và xem bảng. `tests/smoke.js` bằng jsdom, hai kịch bản (không có máy chủ, và có API giả lập): chơi trọn một bài mỗi bài (16 và 17), kiểm tra đủ 20 câu, đủ bốn dạng, sticker, màn hình kết quả, bục top 3, nhập mã kết quả của giáo viên, và chơi đúng cả 20 câu để kiểm tra điểm. Bài test chưa kiểm tra giao diện thật trên điện thoại. Ai làm tiếp nên tự chơi thử trên một điện thoại thật (cỡ chữ, nút bấm, ghép từ bằng cách chạm) trước khi đưa vào lớp.
+`npm test` chạy `scripts/check-lessons.js`, `tests/smoke.js`, `tests/api.test.js`, `tests/room.test.js` và `tests/practice.test.js`. `smoke.js` có thêm kịch bản phòng thi: một giáo viên và hai học sinh chơi trọn 20 câu bài 17 qua API phòng giả lập; và kịch bản khoá tự ôn: bài mặc định khoá, giáo viên mở bài, bài tự khoá khi có phòng thi rồi mở lại khi phòng kết thúc, học sinh rời phòng rồi vào lại cùng tên vẫn giữ chỗ. API được test bằng Redis giả trong bộ nhớ (`tests/fake-redis.js`), CHƯA từng chạy với Upstash thật. Lần deploy đầu tiên cần tự thử một lượt nộp bài và xem bảng. `tests/smoke.js` bằng jsdom, hai kịch bản (không có máy chủ, và có API giả lập): chơi trọn một bài mỗi bài (16 và 17), kiểm tra đủ 20 câu, đủ bốn dạng, sticker, màn hình kết quả, bục top 3, nhập mã kết quả của giáo viên, và chơi đúng cả 20 câu để kiểm tra điểm. Bài test chưa kiểm tra giao diện thật trên điện thoại. Ai làm tiếp nên tự chơi thử trên một điện thoại thật (cỡ chữ, nút bấm, ghép từ bằng cách chạm) trước khi đưa vào lớp.
 
 ## Lưu ý khi sửa
 

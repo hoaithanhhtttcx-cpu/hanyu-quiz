@@ -17,6 +17,8 @@
  *
  * Dữ liệu: "room:<mã>" (JSON trạng thái), "room:<mã>:p" (hash người chơi, trường là tên viết thường),
  * "room:<mã>:a<qi>" (hash ai đã trả lời câu qi, để mỗi người chỉ trả lời một lần). Hết hạn sau 6 giờ.
+ * Hash "live" (trường là mã phòng, giá trị {lesson, exp}): các phòng đang mở, để api/practice.js khoá chế độ
+ * tự ôn của bài đó cho tới khi phòng kết thúc hoặc hết hạn.
  *
  * Lưu ý: đúng/sai do trình duyệt học sinh chấm rồi gửi lên (giống bảng xếp hạng), nên không chống gian lận triệt để.
  */
@@ -27,6 +29,7 @@ const TTL = 6 * 60 * 60;        // giây
 const LEAD = 3000;              // ms chuẩn bị trước mỗi câu
 const GRACE = 2500;             // ms nhận câu trả lời trễ sau khi hết giờ (độ trễ mạng)
 const MAX_PLAYERS = 200;
+const LIVE = 'live';
 const rk = c => 'room:' + c, pk = c => 'room:' + c + ':p', ak = (c, i) => 'room:' + c + ':a' + i;
 
 const clean = s => String(s == null ? '' : s).replace(/[|<>]/g, '').trim().slice(0, 20);
@@ -82,7 +85,10 @@ function makeHandler(getRedis, clock) {
     try {
       const redis = getRedis();
       const load = async code => parseJSON(await redis.get(rk(code)));
-      const save = (room) => redis.set(rk(room.code), JSON.stringify(room), { ex: TTL });
+      const markLive = (room, now) => room.state === 'end'
+        ? redis.hdel(LIVE, room.code)
+        : redis.hset(LIVE, { [room.code]: JSON.stringify({ lesson: room.lesson, exp: now + TTL * 1000 }) });
+      const save = async (room, now) => { await redis.set(rk(room.code), JSON.stringify(room), { ex: TTL }); await markLive(room, now); };
 
       if (req.method === 'GET') {
         const q = query(req), code = getCode(q.get('code'));
@@ -122,7 +128,7 @@ function makeHandler(getRedis, clock) {
           const code = String(1000 + crypto.randomInt(9000));
           const room = { code, lesson, limits, state: 'lobby', qi: -1, qStart: 0, qEnd: 0, hostHash: sha(hostKey), created: now };
           const r = await redis.set(rk(code), JSON.stringify(room), { nx: true, ex: TTL });
-          if (r) return res.status(200).json({ ok: true, code, hostKey, room: pub(room, now) });
+          if (r) { await markLive(room, now); return res.status(200).json({ ok: true, code, hostKey, room: pub(room, now) }); }
         }
         return res.status(503).json({ ok: false, error: 'busy' });
       }
@@ -181,7 +187,7 @@ function makeHandler(getRedis, clock) {
           if (room.state !== 'reveal' || room.qi !== qi) return res.status(409).json({ ok: false, error: 'state' });
           if (qi + 1 < room.limits.length) toQuestion(room, qi + 1, now); else room.state = 'end';
         } else room.state = 'end';
-        await save(room);
+        await save(room, now);
         return res.status(200).json({ ok: true, room: pub(room, now) });
       }
       return res.status(400).json({ ok: false, error: 'action' });

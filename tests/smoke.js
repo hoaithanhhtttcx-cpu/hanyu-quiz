@@ -1,11 +1,13 @@
 'use strict';
-/* Chạy thử toàn bộ trang bằng jsdom, ba kịch bản: (A) không có máy chủ, (B) có API bảng xếp hạng giả lập,
-   (C) phòng thi trực tiếp: một giáo viên và hai học sinh dùng chung API phòng giả lập. */
+/* Chạy thử toàn bộ trang bằng jsdom, bốn kịch bản: (A) không có máy chủ, (B) có API bảng xếp hạng giả lập,
+   (C) phòng thi trực tiếp: một giáo viên và hai học sinh dùng chung API phòng giả lập,
+   (D) khoá tự ôn (bài mới mặc định khoá, giáo viên mở, tự khoá khi có phòng thi) và rời phòng rồi vào lại. */
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 const fakeRedis = require('./fake-redis');
 const { makeHandler } = require('../api/leaderboard');
 const room = require('../api/room');
+const practice = require('../api/practice');
 const realPerf = require('perf_hooks').performance;
 
 let failed = 0;
@@ -162,6 +164,73 @@ function play(p, L, name, how) {          // how: 'right' | 'first'
   chk('phòng: Minh thấy câu cần ôn, không có mã kết quả', !B.$('#missCard').classList.contains('hide') && B.$('#rCodeWrap').classList.contains('hide'));
   chk('phòng: không lỗi script', T.errs.length === 0 && A.errs.length === 0 && B.errs.length === 0);
   [T, A, B].forEach(p => p.w.close());
+
+  console.log('== D. Khoá tự ôn và rời phòng ==');
+  const r3 = fakeRedis(), lb3 = makeHandler(() => r3), room3 = room.makeHandler(() => r3, () => Date.now() + shift), gate3 = practice.makeHandler(() => r3);
+  const mock3 = (url, o = {}) => new Promise(resolve => {
+    const method = o.method || 'GET', headers = {};
+    for (const k in (o.headers || {})) headers[k.toLowerCase()] = o.headers[k];
+    const res = { code: 200, setHeader() {}, status(c) { this.code = c; return this; },
+      json(b) { const code = this.code; resolve({ ok: code < 400, status: code, json: async () => JSON.parse(JSON.stringify(b)) }); } };
+    const u = String(url), h = u.startsWith('api/room') ? room3 : u.startsWith('api/practice') ? gate3 : lb3;
+    h({ method, url: '/' + u, headers, body: o.body && JSON.parse(o.body) }, res);
+  });
+  /* jsdom không cho trang file:// dùng localStorage, nên thay bằng bản trong bộ nhớ (mỗi máy một bản). */
+  const memLS = w => { const m = new Map(); Object.defineProperty(w, 'localStorage', { configurable: true,
+    value: { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) } }); };
+  const win3 = w => { w.fetch = mock3; w.LIVE_POLL = 40; w.performance.now = () => realPerf.now(); memLS(w); };
+  const refresh = p => p.w.eval('gateLoad()');
+  const S1 = await open(win3);
+  chk('khoá: bài mới mặc định khoá, ghi rõ trên nút bài', S1.$$('[data-l] .lk').every(x => /Đang khoá/.test(x.textContent)));
+  S1.$('#name').value = 'Hoa'; S1.$('#start').click(); await sleep(100);
+  chk('khoá: bấm Bắt đầu không vào bài, chỉ cách vào phòng thi', S1.vis('home') && /chưa mở bài nào/.test(S1.$('#startMsg').textContent));
+  const T3 = await open(win3);
+  T3.$('#toTeacher').click(); await sleep(100);
+  const gbtn = L => T3.$('#gateRows [data-gl="' + L + '"]');
+  chk('khoá: giáo viên thấy danh sách bài, đều đang khoá', !!gbtn(16) && !!gbtn(17) && /Mở cho tự ôn/.test(gbtn(16).textContent));
+  gbtn(16).click(); await sleep(50);
+  chk('khoá: chưa nhập mật khẩu thì không mở', /Nhập mật khẩu/.test(T3.$('#gateMsg').textContent));
+  T3.$('#ptoken').value = 'sai'; gbtn(16).click(); await sleep(100);
+  chk('khoá: sai mật khẩu thì báo lỗi', /chưa đúng/.test(T3.$('#gateMsg').textContent));
+  T3.$('#rtoken').value = 'giao-vien-123'; T3.$('#rtoken').dispatchEvent(new T3.w.Event('input'));
+  chk('khoá: ba ô mật khẩu giáo viên dùng chung giá trị', T3.$('#ptoken').value === 'giao-vien-123' && T3.$('#admintoken').value === 'giao-vien-123');
+  gbtn(16).click(); await sleep(100);
+  chk('khoá: giáo viên mở Bài 16 cho tự ôn', /Đã mở/.test(T3.$('#gateMsg').textContent) && /Khoá lại/.test(gbtn(16).textContent));
+  S1.$('#start').click(); await sleep(150);
+  chk('khoá: học sinh bấm Bắt đầu lại thì vào được Bài 16 (hỏi lại máy chủ)', S1.vis('quiz'));
+  S1.w.eval('stopTimer()'); S1.$('#home2').click();
+  chk('khoá: Bài 17 vẫn khoá', /Đang khoá/.test(S1.$('[data-l="17"] .lk').textContent) && !S1.$('[data-l="16"] .lk').textContent);
+  S1.$$('[data-l]').find(b => b.dataset.l === '17').click(); S1.$('#start').click(); await sleep(100);
+  chk('khoá: chọn Bài 17 thì không vào được', S1.vis('home') && /Bài này đang khoá/.test(S1.$('#startMsg').textContent));
+  // Giáo viên mở phòng thi Bài 16: Bài 16 tự khoá
+  T3.$('#rlesson').value = '16'; T3.$('#mkroom').click();
+  await until(() => T3.vis('host') && /^\d{4}$/.test(T3.$('#hCode').textContent));
+  const code3 = T3.$('#hCode').textContent;
+  await refresh(S1);
+  S1.$$('[data-l]').find(b => b.dataset.l === '16').click(); S1.$('#start').click(); await sleep(100);
+  chk('khoá: đang có phòng thi Bài 16 thì Bài 16 tự khoá', S1.vis('home') && /Đang thi trên lớp/.test(S1.$('[data-l="16"] .lk').textContent));
+  // Rời phòng: phải bấm hai lần; vào lại cùng tên vẫn được (không bị báo trùng tên)
+  const A3 = await open(win3, '?room=' + code3);
+  await until(() => !A3.$('#jGo').disabled);
+  chk('rời phòng: ở bước nhập tên ghi "Nhầm phòng?"', /Nhầm phòng/.test(A3.$('#jHome').textContent));
+  A3.$('#jName').value = 'An'; A3.$('#jGo').click();
+  await until(() => /Chờ giáo viên bắt đầu/.test(A3.$('#jStatus').textContent));
+  chk('rời phòng: đã vào phòng thì nút ghi "Rời phòng"', A3.$('#jHome').textContent === 'Rời phòng');
+  A3.$('#jHome').click(); await sleep(100);
+  chk('rời phòng: bấm một lần chưa rời, hỏi lại', A3.vis('join') && /Bấm lần nữa/.test(A3.$('#jHome').textContent));
+  A3.$('#jHome').click(); await sleep(50);
+  chk('rời phòng: bấm lần hai thì về trang đầu, tải lại trang không tự vào lại phòng', A3.vis('home') && A3.w.eval("lsGet(LIVE_KEY).left") === true);
+  A3.$('#roomin').value = code3; A3.$('#roomgo').click(); await until(() => !A3.$('#jGo').disabled);
+  chk('rời phòng: mở lại phòng thì điền sẵn tên, không tự vào', A3.$('#jName').value === 'An' && !A3.$('#jForm').classList.contains('hide'));
+  A3.$('#jStatus').textContent = '';
+  A3.$('#jGo').click(); await until(() => /Chờ giáo viên bắt đầu/.test(A3.$('#jStatus').textContent) || /đã có bạn khác/.test(A3.$('#jMsg').textContent));
+  chk('rời phòng: vào lại cùng tên được, không bị báo trùng tên', !A3.$('#jWait').classList.contains('hide') && /Chờ giáo viên bắt đầu/.test(A3.$('#jStatus').textContent) && !/đã có bạn khác/.test(A3.$('#jMsg').textContent) && T3.$('#hCount').textContent === '1');
+  // Giáo viên kết thúc phòng: Bài 16 mở lại cho tự ôn
+  T3.$('#hEndBtn').click(); T3.$('#hEndBtn').click(); await sleep(150);
+  await refresh(S1);
+  chk('khoá: kết thúc phòng thì Bài 16 mở lại cho tự ôn', !S1.$('[data-l="16"] .lk').textContent);
+  chk('khoá: không lỗi script', S1.errs.length === 0 && T3.errs.length === 0 && A3.errs.length === 0);
+  [S1, T3, A3].forEach(p => p.w.close());
 
   console.log(failed ? `\n${failed} bài test lỗi` : '\nTất cả bài test đạt');
   process.exit(failed ? 1 : 0);
