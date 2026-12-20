@@ -212,3 +212,7 @@ async function boot(){
 }
 initDB().then(()=>{if(!$('#teacher').classList.contains('hide'))refreshBoards();});
 boot();
+$('#hCopy').onclick=async()=>{const b=$('#hCopy'),t=$('#hLink').textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Đã sao chép ✓';}
+  catch(e){const r=document.createRange();r.selectNodeContents($('#hLink'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Bấm giữ link để sao chép';}
+  setTimeout(()=>b.textContent='Sao chép link',2000);};
