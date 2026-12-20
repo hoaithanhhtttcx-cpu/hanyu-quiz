@@ -30,6 +30,7 @@ Người dùng là giáo viên dạy tiếng Trung giản thể cho sinh viên c
 4. **Bài 13 đến 15 và 18 đến 25** theo cùng khuôn.
 5. **Giáo viên duyệt nội dung** các câu đã soạn và các mẹo "Khởi động" (`tips`), nhất là quy tắc về 把 (没 và 应该 đứng trước 把, động từ cảm nhận không dùng với 把) vì chưa đối chiếu hết với sách.
 6. **Giáo viên duyệt khung "Ghi nhớ"** (`forms` trong `js/data/lesson16.js`, `lesson17.js`, gắn vào câu bằng `F('khoá', câu)`), do Claude soạn, chưa duyệt.
+7. **Học sinh đổi trình duyệt/máy giữa giờ thi** (máy treo, hết pin): sau khi bấm "Bắt đầu" phòng khoá tên mới, nên em đó không vào lại được (web chỉ nhận lại đúng trình duyệt cũ). Cần thảo luận cách xử lý, ví dụ giáo viên bấm "Cho phép vào lại" và giữ điểm cũ.
 
 ## Chạy artifact trên claude.ai
 

@@ -189,6 +189,7 @@ function makeHandler(getRedis, clock) {
         let me = parseJSON(await redis.hget(pk(code), field));
         if (me && me.pid !== b.pid) return res.status(409).json({ ok: false, error: 'name-taken' });
         if (!me) {
+          if (room.state !== 'lobby') return res.status(409).json({ ok: false, error: 'started' });   // đã bấm Bắt đầu: khoá tên mới
           if ((await st.count(code)) >= MAX_PLAYERS) return res.status(409).json({ ok: false, error: 'full' });
           me = { name, pid: b.pid, score: 0, correct: 0, streak: 0, best: 0, time: 0, lq: -1, t: now };
           await redis.hset(pk(code), { [field]: JSON.stringify(me) });

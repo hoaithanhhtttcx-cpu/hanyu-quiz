@@ -68,6 +68,7 @@ async function liveJoin(){
   $('#jGo').disabled=false;
   if(!r.ok){
     const e=r.body.error;
+    if(e==='started'){$('#jMsg').innerHTML='Phòng đã bắt đầu thi, không vào thêm được. Bạn có thể ôn lại bài này ở <a class="link" href="'+pageUrl('ontap')+'">trang Ôn tập</a> sau giờ học.';return;}
     $('#jMsg').textContent=e==='name-taken'?'Tên này đã có bạn khác dùng. Thêm họ hoặc lớp, ví dụ "Lan 12A".':e==='ended'?'Phòng này đã kết thúc.':e==='full'?'Phòng đã đủ người.':r.status===404?'Phòng đã đóng.':'Không vào được phòng. Thử lại.';
     return;
   }

@@ -120,6 +120,8 @@ function call(handler, { method = 'GET', url = '/api/room', headers = {}, body }
   assert.ok(x.body.ranking.every(p => !('pid' in p) && !('ans' in p)), 'bảng xếp hạng công khai không có pid/ans');
   x = await post({ action: 'join', code, name: 'Lan', pid: 'pid-lan-1' }); assert.strictEqual(x.body.me.ans.ok, true, 'join lại lúc đang hiện đáp án vẫn nhận lại câu trả lời');
   x = await hostView(); assert.strictEqual(x.answered, 2, 'join lại không làm tăng số bạn đã trả lời');
+  x = await post({ action: 'join', code, name: 'Hoa', pid: 'pid-hoa-1' }); assert.strictEqual(x.code, 409, 'đã bắt đầu thì không nhận tên mới'); assert.strictEqual(x.body.error, 'started');
+  x = await post({ action: 'join', code, name: 'Lan', pid: 'pid-khac-9' }); assert.strictEqual(x.body.error, 'name-taken', 'tên cũ từ trình duyệt khác vẫn bị chặn');
   x = await post({ action: 'answer', code, name: 'Minh', pid: 'pid-minh-1', qi: 0, ok: true }); assert.strictEqual(x.code, 409, 'đã hiện đáp án thì khoá');
   assert.strictEqual(await host('next', 0), null);
   assert.strictEqual(await host('next', 0), 'state', 'bấm Câu tiếp hai lần không nhảy hai câu');
