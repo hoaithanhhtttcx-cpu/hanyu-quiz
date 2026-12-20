@@ -305,6 +305,10 @@ Chạy thử cả API trên máy: `npm i -g vercel`, `vercel link`, `vercel env 
 
 Mọi câu hỏi do người soạn tự viết dựa trên điểm ngữ pháp của giáo trình, không sao chép câu của sách, và repo không chứa file giáo trình. Các câu hỏi chưa được giáo viên duyệt đầy đủ, nên cần xem lại trước khi dùng thật, nhất là các quy tắc về 把 ở bài 17.
 
+## Soạn bài bằng Excel
+
+Trang giáo viên → tab **Bài học** → **⬇ File mẫu**, điền trong Excel (trang "📖 Hướng dẫn" có cách điền), rồi **⬆ Tải bài lên** (hoặc kéo file vào). Web báo lỗi theo số dòng, cho xem thử từng câu, bấm **Xuất bản** mới có hiệu lực. Mỗi bài có **Tải về để sửa**, **Bản trước** (giữ 5 bản), **Xoá** (chỉ quản trị). Bài tải lên lưu trong Redis và thay bài cùng số trong `js/data/`. File mẫu dựng lại bằng `python3 scripts/make-template.py 16 mau/mau-soan-bai.xlsx`.
+
 ## Việc còn lại
 
 - Gắn nhãn mức độ khó cho từng câu và cho chọn mức khi chơi (xem `docs/DIFFICULTY.md`).

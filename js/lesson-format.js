@@ -188,6 +188,6 @@ function cleanLesson(L){
   return{lesson:{n,title:'Bài '+n+' · '+name,name,tips,forms,qs}};
 }
 
-const API={KINDS,readXlsx,parseWorkbook,cleanLesson,tradChars,toSimp,T2S};
-if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.LessonFormat=API;
+const EXPORTS={KINDS,readXlsx,parseWorkbook,cleanLesson,tradChars,toSimp,T2S};
+if(typeof module!=='undefined'&&module.exports)module.exports=EXPORTS;else root.LessonFormat=EXPORTS;
 })(typeof window!=='undefined'?window:globalThis);

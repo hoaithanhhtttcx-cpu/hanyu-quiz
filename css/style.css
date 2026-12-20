@@ -292,3 +292,43 @@ details.card summary{cursor:pointer;font-weight:700;color:var(--viet);min-height
 .kick{border:0;background:transparent;color:var(--ink);opacity:.65;font:inherit;font-size:.85em;line-height:1;padding:4px 6px;border-radius:99px;cursor:pointer}
 .kick:hover,.kick:focus-visible{background:var(--line);color:var(--bad);opacity:1}
 .kick.sure{background:var(--bad);color:#fff;font-weight:700;opacity:1}
+/* ---------- Tab Bài học: danh sách bài, tải bài lên từ Excel ---------- */
+.lessonTools{gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.lessonTools .btn{flex:none}
+label.btn{cursor:pointer;text-align:center}
+.lessonRow{border-top:1px solid var(--line);padding:10px 0}
+.lessonRow .grow{border:0;padding:0}
+.lessonActs{gap:6px;flex-wrap:wrap;margin-top:6px}
+.lessonActs .btn{flex:none;min-height:36px;font-size:14px;padding:6px 12px}
+.lessonActs .btn.sure{background:var(--red);color:#fff;border-color:var(--red)}
+.lessonActs .btn.danger.sure{background:var(--bad);border-color:var(--bad)}
+.lessonRow.deleted b{color:var(--mute)}
+.dropzone{border:2.5px dashed var(--red);border-radius:12px;padding:28px;text-align:center;font-weight:700;color:var(--red);margin:10px 0;background:var(--soft)}
+.impSum{border-radius:10px;padding:12px 14px;margin:12px 0 8px;border:1.5px solid var(--line);background:var(--soft)}
+.impSum b{font-size:18px;color:var(--red)}
+.impSum.bad{border-color:var(--bad)}
+.impSum.ok{border-color:var(--ok)}
+.impCount{margin-top:6px;font-weight:700}
+.impNote{font-size:14px;padding:8px 12px;border-left:4px solid var(--frame);background:var(--soft);border-radius:6px;margin:8px 0}
+.impNote.bad{border-left-color:var(--bad);color:var(--bad)}
+.impIssues{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.issue{padding:8px 12px;border-radius:8px;font-size:14px;border:1px solid var(--line)}
+.issue.err{border-left:5px solid var(--bad)}
+.issue.warn{border-left:5px solid var(--sun)}
+.impH{font-size:15px;margin:14px 0 6px;color:var(--ink)}
+.impQs{display:flex;flex-direction:column;gap:6px}
+.impQ{border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.impQ.bad{border-color:var(--bad);border-left-width:5px}
+.impQ summary{cursor:pointer;padding:8px 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.impQ summary .kind{font-weight:700;color:var(--red);font-size:13px;white-space:nowrap}
+.impQ summary .qt{flex:1;min-width:12em}
+.impQ summary .row-no{font-size:12px;color:var(--mute)}
+.impPrev{padding:4px 12px 12px}
+.impPrev .prompt{font-size:20px;margin:4px 0 8px}
+.impOpts{display:grid;gap:6px}
+.impOpts .opt{border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.impOpts .opt.right{border-color:var(--ok);color:var(--ok);font-weight:700}
+.impExp{font-size:14px;margin-top:8px}
+.impBtns{gap:8px;flex-wrap:wrap;margin-top:14px}
+.impBtns .btn{flex:none;width:auto}
+.lessonTools .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;box-sizing:border-box;margin:0}

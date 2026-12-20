@@ -78,9 +78,18 @@
 </div>
 <div class="tab hide" data-panel="bai">
 <div class="card srv" id="gateCard">
-    <h2>Mở cho ôn tập</h2>
-    <p class="note" style="margin-top:0">Bài mới mặc định khoá: học sinh chỉ làm được trong phòng thi bạn mở. Mở một bài để học sinh tự làm ở trang Ôn tập ở nhà. Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
-    <div id="gateRows"></div>
+    <div class="top"><h2 style="margin:0">Bài học</h2></div>
+    <div class="row lessonTools">
+      <label class="btn small" id="impPick" tabindex="0">⬆ Tải bài lên<input type="file" id="impFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+      <a class="btn small ghost" id="impTpl" href="../mau/mau-soan-bai.xlsx" download="mau-soan-bai.xlsx">⬇ File mẫu</a>
+    </div>
+    <p class="note" style="margin-top:4px">Soạn bài trong file Excel mẫu rồi bấm <b>Tải bài lên</b> (hoặc kéo file vào đây). Muốn sửa một bài: bấm <b>Tải về để sửa</b> ở bài đó, sửa trong Excel rồi tải lên lại. Bài dùng chung cả tổ.</p>
+    <div id="impDrop" class="dropzone hide">Thả file Excel vào đây</div>
+    <div id="imp" class="hide"></div>
+    <div id="lessonList">
+      <p class="note" style="margin:10px 0 4px"><b>Mở cho ôn tập</b>: bài mới mặc định khoá, học sinh chỉ làm được trong phòng thi bạn mở. Bật công tắc để học sinh tự làm ở trang Ôn tập ở nhà. Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
+      <div id="gateRows"></div>
+    </div>
     <div class="note" id="gateMsg" aria-live="polite"></div>
   </div>
 </div>
@@ -182,6 +191,7 @@
 <script src="../js/data/lesson16.js"></script>
 <script src="../js/data/lesson17.js"></script>
 <script src="../js/lessons-remote.js"></script>
+<script src="../js/lesson-format.js"></script>
 <script src="../js/util.js"></script>
 <script src="../js/router.js"></script>
 <script src="../js/storage.js"></script>
@@ -189,6 +199,7 @@
 <script src="../js/leaderboard.js"></script>
 <script src="../js/teacher.js"></script>
 <script src="../js/host.js"></script>
+<script src="../js/lessons-admin.js"></script>
 <script src="../js/giaovien.js"></script>
 </body>
 </html>

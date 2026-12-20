@@ -4,6 +4,19 @@
    Mỗi nút bài [data-l] trong #cards được bọc thành một thẻ: trạng thái khoá, điểm cao nhất/số lần trên máy này,
    nút chế độ, nút "Làm tiếp" (khung #resume chuyển vào thẻ của bài đang dở), top 5 của bài. */
 const CARD={open:false};   // open: đang mở bảng chọn chế độ của thẻ S.lesson
+/* Khớp các nút bài trong #cards với LESSONS (bài giáo viên tải lên / đã xoá): thêm nút bài mới, bỏ nút bài không còn, sửa tên, xếp theo số bài. */
+function cardsSync(){
+  const box=$('#cards'),btns={};$$('#cards [data-l]').forEach(b=>{btns[b.dataset.l]=b;});
+  Object.keys(btns).forEach(k=>{if(!LESSONS[k])btns[k].remove();});
+  let prev=null;
+  Object.keys(LESSONS).map(Number).sort((a,b)=>a-b).forEach(L=>{
+    let b=btns[L];
+    if(!b){b=el('button','lesson');b.dataset.l=L;b.setAttribute('aria-pressed','false');b.append(el('b'),el('span','',LESSONS[L].qs.length+' câu'));}
+    b.querySelector('b').textContent=LESSONS[L].title;
+    if(prev)prev.after(b);else box.prepend(b);
+    prev=b;
+  });
+}
 function cardsInit(){
   $$('#cards [data-l]').forEach(b=>{
     const L=+b.dataset.l,c=el('div','lcard'),m=el('div','lmodes hide');c.dataset.card=L;
@@ -118,15 +131,15 @@ window.addEventListener('pageshow',e=>{
   S.t0=performance.now()-Math.max(0,Math.min(Date.now()-S.qAt,S.limit*1000));
 });
 
-cardsInit();
-/* Khoá ôn tập: tải khi mở trang, rồi hỏi lại mỗi 15 giây khi đang ở danh sách. */
-gateRender();gateLoad();
+/* Khoá ôn tập: tải khi mở trang, rồi hỏi lại mỗi 15 giây khi đang ở danh sách. (Thẻ bài dựng trong boot, sau khi nạp bài.) */
+gateLoad();
 setInterval(()=>{if(GATE.mode==='api'&&!document.hidden&&!$('#home').classList.contains('hide'))gateLoad();},15000);
 const dbReady=initDB();
 /* Khởi động theo địa chỉ: "Ôn lại bài này ở nhà" từ phòng thi (START_KEY) → bắt đầu bài mới; #/bai/N có bài dở → làm tiếp;
    #/ket-qua có kết quả → vẽ lại; còn lại → danh sách. */
 (async function boot(){
   await window.LESSONS_READY;   // bài giáo viên tải lên (js/lessons-remote.js)
+  cardsSync();cardsInit();gateRender();
   const r=route(),go=ssGet(START_KEY);ssSet(START_KEY,null);
   if(fresh(go)&&r.lesson&&go.lesson===r.lesson&&LESSONS[r.lesson]){
     nav(location.pathname,{replace:true,state:{s:'home'}});   // Back từ bài mới về danh sách

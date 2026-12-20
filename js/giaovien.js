@@ -104,22 +104,7 @@ function tabGo(t,user){
 }
 
 /* ---------- Mở cho ôn tập (khoá trang on-tap/) ---------- */
-const TG={open:[],live:[]};
-async function gateLoadT(){
-  try{const r=await fetch(API+'practice',{cache:'no-store'});const j=await r.json();if(j&&j.ok){TG.open=j.open.map(Number);TG.live=(j.live||[]).map(Number);}}catch(e){}
-  gateTeacherRender();
-}
-function gateTeacherRender(){
-  $('#gateRows').replaceChildren(...Object.keys(LESSONS).map(Number).sort((a,b)=>a-b).map(L=>{
-    const open=TG.open.includes(L),live=TG.live.includes(L),d=el('div','grow'),t=el('div');
-    t.append(el('b','',LESSONS[L].title),el('div','note',live?(open?'Đang thi trên lớp: tạm khoá, tự mở lại khi phòng kết thúc':'Đang thi trên lớp · đang khoá'):open?'Đang mở cho ôn tập':'Đang khoá'));
-    /* Công tắc bật/tắt: nhìn vào biết ngay bài nào đang mở cho ôn tập. */
-    const b=el('button','switch');b.setAttribute('role','switch');b.setAttribute('aria-checked',String(open));
-    b.setAttribute('aria-label','Mở cho ôn tập '+LESSONS[L].title);b.title=open?'Đang mở · bấm để khoá':'Đang khoá · bấm để mở';
-    b.dataset.gl=L;b.onclick=()=>gateToggle(L,!open,b);
-    d.append(t,b);return d;
-  }));
-}
+/* Danh sách bài, tải bài lên từ Excel: js/lessons-admin.js (TG, gateLoadT, gateTeacherRender). */
 async function gateToggle(L,open,btn){
   const msg=$('#gateMsg');
   btn.disabled=true;msg.textContent='Đang lưu…';
