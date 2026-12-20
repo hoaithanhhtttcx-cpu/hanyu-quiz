@@ -156,7 +156,7 @@ Chơi cả lớp cùng lúc kiểu Kahoot. Cần bản đã deploy lên Vercel c
 5. Học sinh trả lời xong thì chờ. Khi hết giờ hoặc mọi bạn đã trả lời, đáp án tự hiện (hoặc giáo viên bấm **Hiện đáp án** sớm): máy học sinh hiện đúng/sai, giải thích và thứ hạng; màn hình giáo viên hiện đáp án và top 5.
 6. Giáo viên bấm **Câu tiếp**. Hết câu cuối là bảng kết quả cả phòng có bục top 3; học sinh xem điểm, hạng và các câu cần ôn, kèm nút **Ôn lại bài này ở nhà** (bài đã mở cho ôn tập thì vào thẳng bài đó ở `/on-tap`, chưa mở thì về danh sách bài).
 
-Học sinh tải lại trang vẫn vào lại được phòng với tên cũ; giáo viên tải lại trang thì vẫn đăng nhập, bấm **Điều khiển** ở danh sách **Phòng đang mở** để quay lại phòng (từ máy nào cũng được, miễn đăng nhập đúng tài khoản). Phòng tự hết hạn sau 6 giờ.
+Học sinh tải lại trang vẫn vào lại được phòng với tên cũ; giáo viên tải lại trang thì vẫn đăng nhập, bấm **Điều khiển** ở danh sách **Phòng đang mở** để quay lại phòng (từ máy nào cũng được, miễn đăng nhập đúng tài khoản). Phòng tự hết hạn sau 3 giờ không có thao tác của giáo viên. Mỗi phòng tối đa 55 học sinh.
 
 Mỗi phòng thuộc về tài khoản đã mở nó. Mở phòng mới thì các phòng cũ còn mở **của mình** tự đóng (học sinh còn trong phòng cũ thấy màn hình kết quả); phòng của giáo viên khác không bị đụng tới. Danh sách **Phòng đang mở** hiện phòng của mình (tài khoản quản trị thấy mọi phòng): **Điều khiển**, hoặc **Đóng** (bấm hai lần). Ôn tập ở nhà (`/on-tap`) chỉ làm được bài giáo viên đã mở, theo mục "Mở cho ôn tập" bên dưới.
 
@@ -169,7 +169,7 @@ Nút rời phòng: ở bước nhập tên ghi "Nhầm phòng? Về trang đầu
 1. Bài mới mặc định **chưa mở**: học sinh chỉ làm được trong phòng thi giáo viên mở.
    Học sinh chọn chế độ của bài chưa mở thì hiện popup giải thích (bài chưa được mở, hoặc đang thi trên lớp) kèm nút **Nhập mã phòng** (về cổng, con trỏ ở ô mã).
 2. Giáo viên đăng nhập ở trang **/giao-vien**, mục **Mở cho ôn tập**, bấm **Mở cho ôn tập** / **Khoá lại** cho từng bài. Máy học sinh cập nhật sau khoảng 15 giây, hoặc ngay khi chọn chế độ.
-3. Bài đang có phòng thi thì **tự khoá** tới khi phòng kết thúc (hoặc hết hạn 6 giờ), kể cả khi đã mở cho ôn tập. Phòng kết thúc thì bài trở lại trạng thái giáo viên đã chọn.
+3. Bài đang có phòng thi thì **tự khoá** tới khi phòng kết thúc (hoặc hết hạn 3 giờ), kể cả khi đã mở cho ôn tập. Phòng kết thúc thì bài trở lại trạng thái giáo viên đã chọn.
 
 Hai chế độ: **Cả bài** (20 câu, lên bảng xếp hạng, lưu điểm trên máy) và **Chỉ ôn câu sai lần trước** (chỉ các câu sai ở lần làm gần nhất của bài đó; không lên bảng xếp hạng, không lưu điểm cao nhất; làm đúng câu nào thì câu đó ra khỏi danh sách). Nút ôn câu sai chỉ hiện khi còn câu sai.
 

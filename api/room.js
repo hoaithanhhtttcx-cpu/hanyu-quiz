@@ -20,7 +20,7 @@
  * Dữ liệu: "room:<mã>" (JSON trạng thái, có owner = tài khoản giáo viên đã mở phòng),
  * "room:<mã>:p" (hash người chơi, trường là tên viết thường; giá trị có t = lúc vào phòng),
  * "room:<mã>:a<qi>" (hash ai đã trả lời câu qi, để mỗi người chỉ trả lời một lần; giá trị {ok, pts, bonus},
- * bản cũ là "1"). Hết hạn sau 6 giờ.
+ * bản cũ là "1"). Hết hạn sau 3 giờ.
  * Hash "live" (trường là mã phòng, giá trị {lesson, exp, owner}): các phòng đang mở, để liệt kê phòng của từng
  * giáo viên và để api/practice.js khoá chế độ tự ôn của bài đó cho tới khi phòng kết thúc hoặc hết hạn.
  *
@@ -29,10 +29,10 @@
 const crypto = require('crypto');
 
 const MIN_LESSON = 13, MAX_LESSON = 25;
-const TTL = 6 * 60 * 60;        // giây
+const TTL = 3 * 60 * 60;        // giây
 const LEAD = 3000;              // ms chuẩn bị trước mỗi câu
 const GRACE = 2500;             // ms nhận câu trả lời trễ sau khi hết giờ (độ trễ mạng)
-const MAX_PLAYERS = 200;
+const MAX_PLAYERS = 55;
 const LIVE = 'live';
 const rk = c => 'room:' + c, pk = c => 'room:' + c + ':p', ak = (c, i) => 'room:' + c + ':a' + i;
 

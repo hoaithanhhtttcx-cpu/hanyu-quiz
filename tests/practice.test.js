@@ -40,19 +40,19 @@ function call(handler, { method = 'GET', url = '/api/practice', headers = {}, bo
   x = await get(); assert.deepStrictEqual(x.body, { ok: true, open: [16], live: [16] });
   const act = async (a, qi) => st.control(await st.load(c.code), a, qi, now);
   await act('start');
-  now += 4 * 60 * 60 * 1000;   // 4 giờ sau vẫn đang thi (mỗi lần giáo viên bấm thì gia hạn)
+  now += 2 * 60 * 60 * 1000;   // 2 giờ sau vẫn đang thi (mỗi lần giáo viên bấm thì gia hạn)
   await act('reveal', 0);
-  now += 5 * 60 * 60 * 1000;   // 5 giờ sau lần bấm cuối: phòng chưa hết hạn (6 giờ)
+  now += 2.5 * 60 * 60 * 1000;   // 2,5 giờ sau lần bấm cuối: phòng chưa hết hạn (3 giờ)
   x = await get(); assert.deepStrictEqual(x.body.live, [16], 'phòng được gia hạn khi giáo viên điều khiển');
 
   // Kết thúc phòng: bài 16 mở lại cho tự ôn
   await act('end');
   x = await get(); assert.deepStrictEqual(x.body, { ok: true, open: [16], live: [] });
 
-  // Phòng bị bỏ dở: hết hạn sau 6 giờ thì tự hết khoá, và được dọn khỏi hash
+  // Phòng bị bỏ dở: hết hạn sau 3 giờ thì tự hết khoá, và được dọn khỏi hash
   await st.create(17, [20], 'gv', now);
   x = await get(); assert.deepStrictEqual(x.body.live, [17]);
-  now += 6 * 60 * 60 * 1000 + 1000;
+  now += 3 * 60 * 60 * 1000 + 1000;
   x = await get(); assert.deepStrictEqual(x.body.live, [], 'phòng quá hạn không còn khoá bài');
   assert.deepStrictEqual(await r.hgetall('live'), {}, 'đã dọn phòng quá hạn');
 
