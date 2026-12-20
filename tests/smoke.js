@@ -48,9 +48,12 @@ async function open(page, opt = {}) {
       w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
       if (opt.fetch) w.fetch = opt.fetch;
       if (opt.live) w.LIVE_POLL = 40;
-      if (opt.mem) {   // jsdom không cho trang file:// dùng localStorage, nên thay bằng bản trong bộ nhớ
-        const m = new Map();
-        Object.defineProperty(w, 'localStorage', { configurable: true, value: { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) } });
+      if (opt.mem) {   // jsdom không cho trang file:// dùng localStorage/sessionStorage, nên thay bằng bản trong bộ nhớ
+        /* opt.store {ls, ss}: dùng chung Map giữa hai lần open() để giả lập tải lại trang cùng tab */
+        const mk = m => ({ getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) });
+        const st = opt.store || {};
+        Object.defineProperty(w, 'localStorage', { configurable: true, value: mk(st.ls || new Map()) });
+        Object.defineProperty(w, 'sessionStorage', { configurable: true, value: mk(st.ss || new Map()) });
       }
     }
   });
@@ -94,6 +97,19 @@ const fill = (p, sel, v) => { p.$(sel).value = v; };
   p.$('#home2').click();
   chk('trang học sinh không còn phần giáo viên', !p.$('#toTeacher') && !p.$('#teacher') && !p.$('#host') && !p.d.querySelector('script[src*="teacher"]'));
   chk('không lỗi script (học sinh)', p.errs.length === 0);
+  {   // Tải lại giữa bài tự làm: cùng tab (cùng sessionStorage) thì làm tiếp đúng câu, cùng thứ tự đáp án
+    const store = { ls: new Map(), ss: new Map() };
+    const R1 = await open('index.html', { mem: true, store });
+    R1.$('#name').value = 'Lan'; R1.$('#start').click();
+    const q0 = R1.w.eval('S.qs[0]'); if (q0.t === 'mc') R1.$$('#body .opt')[q0.opts.findIndex(o => o.ok)].click();
+    R1.$('#next').click();
+    const before = R1.$$('#body .opt,#pool .tile').map(x => x.textContent).join('|'), sc = R1.$('#sc').textContent;
+    R1.w.close();
+    const R2 = await open('index.html', { mem: true, store, query: '#/bai/16' });
+    chk('tải lại (file://): làm tiếp câu 2, cùng điểm, cùng thứ tự đáp án', R2.vis('quiz') && R2.$('#qno').textContent === 'Câu 2/20' && R2.$('#sc').textContent === sc && R2.$$('#body .opt,#pool .tile').map(x => x.textContent).join('|') === before);
+    chk('tải lại: không lỗi script', R2.errs.length === 0);
+    R2.w.close();
+  }
   let T = await open(TEACHER);
   chk('trang giáo viên không có máy chủ: chế độ ngoại tuyến, ẩn phòng thi/tự ôn/tài khoản', T.vis('teacher') && T.vis('offNote') && !T.vis('roomCard') && !T.vis('gateCard') && !T.vis('acctCard'));
   chk('trang giáo viên: tự tạo nút chọn bài cho bảng xếp hạng', T.$$('#tLessons [data-tl]').map(b => b.dataset.tl).join() === T.w.eval('Object.keys(LESSONS).join()'));

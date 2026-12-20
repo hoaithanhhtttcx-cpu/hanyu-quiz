@@ -6,7 +6,8 @@
  *
  * File này chỉ có phần của HỌC SINH (không cần đăng nhập):
  *   GET  /api/room?code=1234                                  -> trạng thái công khai (học sinh hỏi mỗi ~1,5 giây; CDN giữ 1 giây)
- *   POST /api/room {action:'join', code, name, pid}           -> {me, room}
+ *   POST /api/room {action:'join', code, name, pid}           -> {me, room}; me.ans = {qi, ok, pts, bonus} nếu đã trả lời câu đang làm
+ *                                                                (tải lại trang, hoặc trả lời ở tab khác). Chỉ có trong join, không có trong GET (GET bị CDN giữ chung).
  *   POST /api/room {action:'answer', code, name, pid, qi, ok} -> {pts, bonus, score, streak}
  * Mở, điều khiển, đóng phòng nằm ở api/admin.js (cần đăng nhập), dùng chung các hàm trong store() bên dưới.
  *
@@ -16,7 +17,8 @@
  *
  * Dữ liệu: "room:<mã>" (JSON trạng thái, có owner = tài khoản giáo viên đã mở phòng),
  * "room:<mã>:p" (hash người chơi, trường là tên viết thường),
- * "room:<mã>:a<qi>" (hash ai đã trả lời câu qi, để mỗi người chỉ trả lời một lần). Hết hạn sau 6 giờ.
+ * "room:<mã>:a<qi>" (hash ai đã trả lời câu qi, để mỗi người chỉ trả lời một lần; giá trị {ok, pts, bonus},
+ * bản cũ là "1"). Hết hạn sau 6 giờ.
  * Hash "live" (trường là mã phòng, giá trị {lesson, exp, owner}): các phòng đang mở, để liệt kê phòng của từng
  * giáo viên và để api/practice.js khoá chế độ tự ôn của bài đó cho tới khi phòng kết thúc hoặc hết hạn.
  *
@@ -174,7 +176,13 @@ function makeHandler(getRedis, clock) {
           await redis.hset(pk(code), { [field]: JSON.stringify(me) });
           await redis.expire(pk(code), TTL);
         }
-        return res.status(200).json({ ok: true, me: { name: me.name, score: me.score, correct: me.correct, streak: me.streak }, room: pub(room, now) });
+        const out = { name: me.name, score: me.score, correct: me.correct, streak: me.streak };
+        if (room.state === 'question' || room.state === 'reveal') {
+          const a = await redis.hget(ak(code, room.qi), field), x = parseJSON(a);
+          if (x && typeof x === 'object') out.ans = { qi: room.qi, ok: x.ok === true, pts: Number(x.pts) || 0, bonus: Number(x.bonus) || 0 };
+          else if (a != null) out.ans = { qi: room.qi, answered: true };   // bản cũ chỉ lưu "1"
+        }
+        return res.status(200).json({ ok: true, me: out, room: pub(room, now) });
       }
 
       if (b.action === 'answer') {
@@ -183,14 +191,15 @@ function makeHandler(getRedis, clock) {
         if (now > room.qEnd + GRACE) return res.status(409).json({ ok: false, error: 'late' });
         const me = parseJSON(await redis.hget(pk(code), field));
         if (!me || me.pid !== b.pid) return res.status(403).json({ ok: false, error: 'player' });
-        const first = await redis.hsetnx(ak(code, qi), field, '1');
-        await redis.expire(ak(code, qi), TTL);
-        if (!first) return res.status(409).json({ ok: false, error: 'answered' });
         const ok = b.ok === true, limMs = room.limits[qi] * 1000;
         const ms = Math.min(Math.max(0, now - room.qStart), limMs);
-        me.streak = ok ? (me.lq === qi - 1 ? me.streak : 0) + 1 : 0;   // bỏ câu trước thì mất chuỗi
-        me.best = Math.max(me.best || 0, me.streak);
-        const p = points(ok, ms, limMs, me.streak);
+        const streak = ok ? (me.lq === qi - 1 ? me.streak : 0) + 1 : 0;   // bỏ câu trước thì mất chuỗi
+        const p = points(ok, ms, limMs, streak);
+        /* Ghi kết quả câu này (để join báo lại khi tải lại trang); đã có thì là trả lời lần hai. */
+        const first = await redis.hsetnx(ak(code, qi), field, JSON.stringify({ ok, pts: p.pts, bonus: p.bonus }));
+        await redis.expire(ak(code, qi), TTL);
+        if (!first) return res.status(409).json({ ok: false, error: 'answered' });
+        me.streak = streak; me.best = Math.max(me.best || 0, me.streak);
         me.score += p.pts; if (ok) { me.correct++; me.time += ms; } me.lq = qi;   // thời gian chỉ cộng câu đúng: bằng điểm thì ai đúng nhanh hơn xếp trên
         await redis.hset(pk(code), { [field]: JSON.stringify(me) });
         return res.status(200).json({ ok: true, pts: p.pts, bonus: p.bonus, score: me.score, streak: me.streak });

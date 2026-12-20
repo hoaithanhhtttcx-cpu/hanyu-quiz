@@ -39,11 +39,13 @@ const PH={
   late:[['别着急！','Hết giờ rồi, cố lên!']]
 };
 let lastAnimal='';
-function makeSticker(mood,timedOut){
-  const types=Object.keys(AN).filter(t=>t!==lastAnimal);
-  const type=types[Math.floor(Math.random()*types.length)];lastAnimal=type;
+/* seed (số): chọn cố định theo seed, để tải lại màn kết quả vẫn ra cùng sticker. */
+function makeSticker(mood,timedOut,seed){
+  const fixed=typeof seed==='number'&&isFinite(seed),pick=n=>fixed?Math.abs(Math.floor(seed))%n:Math.floor(Math.random()*n);
+  const types=fixed?Object.keys(AN):Object.keys(AN).filter(t=>t!==lastAnimal);
+  const type=types[pick(types.length)];lastAnimal=type;
   const list=PH[mood==='ok'?'ok':(timedOut?'late':'no')];
-  const p=list[Math.floor(Math.random()*list.length)];
+  const p=list[pick(list.length)];
   const d=el('div','stk '+(mood==='ok'?'happy':'oops'));
   const pic=el('div','pic');pic.innerHTML=animalSVG(type,mood);
   const cap=el('div','cap');cap.append(el('div','zh',p[0]),el('div','vi',p[1]));

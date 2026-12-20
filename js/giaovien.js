@@ -68,6 +68,7 @@ function enter(user){
   $('#usersCard').classList.toggle('hide',user.role!=='admin');
   roomCardInit();roomList();gateLoadT();if(user.role==='admin')usersLoad();
   dashCommon();
+  const c=route().phong;if(c)hostOpen(c,null,{restore:true});   // tải lại khi đang điều khiển phòng (cả sau khi đăng nhập lại)
 }
 function offline(){
   ME.user=null;ME.offline=true;
@@ -166,7 +167,14 @@ $('#hStart').onclick=()=>hostAct('start');
 $('#hReveal').onclick=()=>hostAct('reveal');
 $('#hNext').onclick=()=>hostAct('next');
 $('#hEndBtn').onclick=()=>{const b=$('#hEndBtn');if(b.dataset.sure){b.removeAttribute('data-sure');b.textContent='Kết thúc phòng';hostAct('end');}else{b.dataset.sure='1';b.textContent='Bấm lần nữa để kết thúc';setTimeout(()=>{b.removeAttribute('data-sure');b.textContent='Kết thúc phòng';},4000);}};
-$('#hBack').onclick=()=>{hostStop();show('teacher');roomList();gateLoadT();refreshBoards();};
+$('#hBack').onclick=()=>hostLeave();
+/* Nút Back/Forward: bỏ '#/phong/' thì về danh sách (phòng vẫn chạy); có '#/phong/mã' thì vào lại màn điều khiển. */
+window.addEventListener('popstate',()=>{
+  if(popSkip()||!ME.user)return;
+  const c=route().phong;
+  if(c){if(!HV.on||HV.code!==c)hostOpen(c,null,{restore:true});}
+  else if(HV.on||!$('#host').classList.contains('hide'))hostLeave('',true);
+});
 
 /* ---------- Khởi động ---------- */
 async function boot(){

@@ -1,8 +1,9 @@
 "use strict";
 /* Trang giáo viên: phòng thi trực tiếp (mở phòng, danh sách phòng đang mở, điều khiển từng câu).
    Mọi lệnh đi qua /api/admin bằng phiên đăng nhập (adminApi trong js/giaovien.js); phòng gắn với tài khoản đã mở,
-   nên giáo viên đăng nhập ở máy nào cũng điều khiển tiếp được. */
-const HV={code:null,room:null,poll:null,tick:null,busy:false,on:false,off:0};
+   nên giáo viên đăng nhập ở máy nào cũng điều khiển tiếp được.
+   Địa chỉ "#/phong/1234" khi đang điều khiển: tải lại trang thì vào thẳng màn điều khiển (restore). */
+const HV={code:null,room:null,poll:null,tick:null,busy:false,on:false,off:0,restore:false};
 const hNow=()=>Date.now()+HV.off;
 const pollMs=()=>window.LIVE_POLL||1500;
 const ROOM_STATE={lobby:'Đang chờ',question:'Đang làm câu',reveal:'Đang hiện đáp án câu'};
@@ -19,7 +20,7 @@ async function hostCreate(){
   $('#mkroom').disabled=false;
   if(!r.ok){msg.textContent=r.status===401?'':r.status===0?'Không kết nối được máy chủ.':'Không mở được phòng (mã '+r.status+').';return;}
   msg.textContent='';$('#roomList').replaceChildren();
-  hostOpen(r.body.code,r.body.room);
+  hostOpen(r.body.code,r.body.room,{how:'push'});
   const closed=r.body.closed||[];
   if(closed.length)$('#hMsg').textContent='Đã đóng phòng cũ: '+closed.join(', ')+'.';
 }
@@ -33,7 +34,7 @@ async function roomList(){
     const st=ROOM_STATE[x.state]||x.state,q=x.state==='lobby'?'':' '+(x.qi+1)+'/'+x.total;
     const who=x.owner&&ME.user&&x.owner!==ME.user.name?' · của '+x.owner:(!x.owner?' · phòng cũ (không có chủ)':'');
     t.append(el('b','','Phòng '+x.code),el('div','note',(L?L.title:'Bài '+x.lesson)+' · '+st+q+' · '+x.count+' bạn'+who));
-    const go=el('button','btn small ghost','Điều khiển');go.dataset.host=x.code;go.onclick=()=>hostOpen(x.code,null);
+    const go=el('button','btn small ghost','Điều khiển');go.dataset.host=x.code;go.onclick=()=>hostOpen(x.code,null,{how:'push'});
     const c=el('button','btn small ghost','Đóng');c.dataset.close=x.code;
     c.onclick=async()=>{
       if(!c.dataset.sure){c.dataset.sure='1';c.textContent='Bấm lần nữa';setTimeout(()=>{if(c.isConnected){c.removeAttribute('data-sure');c.textContent='Đóng';}},4000);return;}
@@ -46,8 +47,11 @@ async function roomList(){
   }));
   if(!r.body.rooms.length)box.append(el('p','note','Không có phòng nào đang mở.'));
 }
-function hostOpen(code,room){
-  HV.code=code;HV.room=room||null;HV.on=true;HV.busy=false;
+/* o.how: 'push' (từ danh sách: thêm mục '#/phong/mã'), 'replace', hoặc không đổi địa chỉ; o.restore: vào lại sau khi tải lại/Forward. */
+function hostOpen(code,room,o){
+  o=o||{};
+  if(o.how){const u=location.pathname+location.search+'#/phong/'+code;nav(u,o.how==='push'?{state:{s:'host',back:1}}:{replace:true,state:{s:'host',back:hstate().back}});}
+  HV.code=code;HV.room=room||null;HV.on=true;HV.busy=false;HV.restore=!!o.restore;
   show('host');$('#hMsg').textContent='';
   const url=studentUrl()+'?room='+code;
   $('#hCode').textContent=code;$('#hCodeSmall').textContent='Phòng '+code;$('#hLink').textContent=url;
@@ -58,11 +62,23 @@ function hostOpen(code,room){
   hostPoll();
 }
 function hostStop(){HV.on=false;clearTimeout(HV.poll);clearInterval(HV.tick);}
+/* Về trang giáo viên (danh sách phòng), phòng vẫn chạy. fromPop: đã ở mục lịch sử của danh sách (nút Back). */
+function hostLeave(msg,fromPop){
+  hostStop();
+  if(!fromPop){
+    const st=hstate();
+    if(!(st.s==='host'&&st.back&&!msg&&histGo(-1)))nav(location.pathname+location.search,{replace:true,state:{s:'list'}});
+  }
+  show('teacher');roomList();gateLoadT();refreshBoards();
+  $('#roomMsg').textContent=msg||'';
+}
 async function hostPoll(){
   clearTimeout(HV.poll);if(!HV.on)return;
   const r=await adminApi('GET',{a:'room',code:HV.code});
   if(!HV.on)return;
-  if(r.ok){HV.off=r.body.room.now-Date.now();HV.room=r.body.room;hostRender();hostAuto();$('#hMsg').textContent=/Mất kết nối/.test($('#hMsg').textContent)?'':$('#hMsg').textContent;}
+  if(r.ok&&HV.restore&&r.body.room.state==='end'){hostLeave('Phòng '+HV.code+' đã kết thúc.');return;}   // tải lại khi phòng đã kết thúc
+  if(r.ok){HV.restore=false;HV.off=r.body.room.now-Date.now();HV.room=r.body.room;hostRender();hostAuto();$('#hMsg').textContent=/Mất kết nối/.test($('#hMsg').textContent)?'':$('#hMsg').textContent;}
+  else if(HV.restore&&(r.status===404||r.status===403)){hostLeave(r.status===404?'Phòng '+HV.code+' không còn (đã đóng hoặc hết hạn).':'Phòng này không phải của bạn.');return;}
   else if(r.status===404||r.status===403){hostStop();$('#hMsg').textContent=r.status===404?'Phòng đã hết hạn. Hãy mở phòng mới.':'Phòng này không phải của bạn.';return;}
   else if(r.status===401)return;   // phiên hết hạn: adminApi đã đưa về màn hình đăng nhập
   else $('#hMsg').textContent='Mất kết nối máy chủ, đang thử lại…';

@@ -47,6 +47,7 @@ js/
     lesson16.js     Dữ liệu bài 16
     lesson17.js     Dữ liệu bài 17
   util.js           Hàm tiện ích, chuyển màn hình
+  router.js         Địa chỉ từng màn hình, nút Back, bản lưu theo tab (tải lại trang vẫn ở đúng màn hình)
   storage.js        Lưu kết quả trên máy người chơi
   leaderboard.js    Bảng xếp hạng, bục top 3, bảng chung (nếu có)
   quiz.js           Luồng làm bài, đồng hồ, chấm điểm
@@ -166,7 +167,7 @@ Dữ liệu: hash Redis `practice` (bài đã mở) và hash `live` (mã phòng 
 | Lệnh | Việc làm |
 | --- | --- |
 | `GET ?code=1234` | Trạng thái công khai (bài, câu đang làm, giờ bắt đầu/hết giờ, số người; khi hiện đáp án thì kèm bảng xếp hạng). CDN giữ 1 giây, nên cả lớp hỏi mỗi 1,5 giây cũng chỉ tốn khoảng một lần gọi Redis mỗi giây. |
-| `POST {action:'join'}` / `{action:'answer'}` | Học sinh vào phòng / trả lời (mỗi câu một lần, trong giờ). |
+| `POST {action:'join'}` / `{action:'answer'}` | Học sinh vào phòng / trả lời (mỗi câu một lần, trong giờ). Vào lại (tải lại trang, cùng `pid`) thì `join` trả thêm `me.ans = {qi, ok, pts, bonus}` nếu đã trả lời câu đang làm (bản ghi cũ chỉ có `"1"` thì trả `{qi, answered:true}`). `GET` không bao giờ có dữ liệu riêng của học sinh vì bị CDN giữ chung. |
 
 API này chỉ còn phần của học sinh. Mở phòng, xem danh sách tên, điều khiển và đóng phòng nằm ở `/api/admin` (bảng bên dưới).
 
@@ -204,6 +205,30 @@ Mọi lệnh trừ `setup`, `login`, `logout` cần cookie phiên (`hq_sess`: Ht
 | `GET ?a=users`, `POST {action:'createUser'│'deleteUser'│'resetPassword', …}` | Chỉ quản trị: quản lý tài khoản. Không xoá được chính mình. |
 
 Dữ liệu: hash Redis `accounts` (tên đăng nhập → vai trò, muối, mật khẩu băm bằng scrypt), khoá `sess:<sha256 của cookie>` cho mỗi phiên (hết hạn 12 giờ), khoá `lf:*` đếm lần đăng nhập sai (hết hạn 15 phút). Không lưu mật khẩu gốc.
+
+## Tải lại trang và nút Back
+
+Tải lại trang (F5, kéo xuống trên điện thoại, trình duyệt tự tải lại khi quay về tab) thì vẫn ở đúng màn hình trước đó; nút Back của điện thoại lùi đúng một màn hình. Code ở `js/router.js` (router nhỏ tự viết: `pushState`/`replaceState` + `popstate`, không thư viện), `js/main.js` (khởi động, Back ở trang học sinh), `js/quiz.js`, `js/result.js`, `js/live.js`, `js/host.js`, `js/giaovien.js`.
+
+| Địa chỉ | Màn hình | Tải lại thì | Back thì |
+| --- | --- | --- | --- |
+| `/` | Trang đầu (học sinh) | Trang đầu; có bài tự làm dở trong tab thì hiện khung "Bạn đang làm dở bài 16, câu 7/20" (kèm dòng "Đồng hồ của câu đang làm vẫn chạy") với nút **Làm tiếp** / **Bỏ bài này** (bấm hai lần mới bỏ) | Rời trang |
+| `/#/bai/16` | Đang tự làm bài 16 (cả bài một địa chỉ, chuyển câu không thêm mục lịch sử) | Làm tiếp đúng câu, cùng thứ tự đáp án, cùng điểm; đang xem đáp án thì hiện lại đáp án đó | Về trang đầu, bài dở vẫn giữ (khung "làm dở"); Forward vào lại |
+| `/#/ket-qua` | Kết quả tự làm | Vẽ lại kết quả, không nộp lên bảng chung lần nữa | Về trang đầu |
+| `/?room=1234` | Phòng thi (QR, hoặc gõ mã ở trang đầu) | Tự vào lại phòng (cùng tên, cùng `pid`), đúng giai đoạn: chờ, đếm ngược, đang làm câu, "Đã trả lời, chờ đáp án", xem đáp án, hết bài | Chưa vào phòng: về trang đầu. Đã vào: hỏi **Rời phòng?** (hộp hỏi giữ 12 giây; Back lần nữa hoặc bấm Rời phòng thì rời) |
+| `/giao-vien/` | Trang giáo viên | Trang giáo viên | Rời trang |
+| `/giao-vien/#/phong/1234` | Đang điều khiển phòng | Vào thẳng màn điều khiển (phòng không bị bắt đầu lại hay nhảy câu) | Về trang giáo viên, phòng vẫn chạy; Forward vào lại |
+
+**Lưu gì, ở đâu** (mỗi bản lưu có số phiên bản `v` và mốc thời gian `at`; cũ hơn 3 giờ, hỏng hoặc khác phiên bản thì bỏ, về trang đầu, không báo lỗi):
+
+- `sessionStorage` (riêng từng tab, đóng tab là mất), khoá `quiz_self_v1`: bài tự làm dở: tên, bài, thứ tự đáp án đã xáo (`perm`: chỉ số gốc, khi nạp dựng lại từ `LESSONS`), câu đang làm, điểm, số câu đúng, tổng thời gian, chuỗi đúng, các câu đã làm, giờ bắt đầu câu (`qAt` bằng `Date.now()`, nên đồng hồ vẫn chạy trong lúc tải lại hoặc lúc ở trang đầu), và `done` nếu đang xem đáp án. Ghi lại ngay sau mỗi lần chấm, chuyển câu (chấm, lưu, rồi mới vẽ).
+- `sessionStorage`, khoá `quiz_result_v1`: kết quả vừa làm (có `id` để tô dòng của mình, câu sai, đã nộp được chưa). Được ghi TRƯỚC khi nộp lên bảng chung.
+- `localStorage`, khoá `quiz_live_v1` (dùng chung các tab): `{code, name, pid, left?}` như trước, thêm `v, at, perm, log` (câu đã làm, đúng/sai), `pick` (đáp án đã chọn ở câu hiện tại), `ended` (đang ở màn hết bài). Máy chủ giữ diễn biến phòng và câu trả lời (`me.ans` của `join`).
+- Trang giáo viên không lưu gì thêm: mã phòng nằm trên địa chỉ, phòng và phiên đăng nhập ở máy chủ.
+
+**Chống gian lận khi tải lại**: cùng thứ tự đáp án; câu đã trả lời không làm lại được (kể cả Back rồi Forward); hết giờ trong lúc tải lại thì câu đó tính hết giờ (0 điểm, đứt chuỗi, cộng đủ thời gian của câu); tải lại màn kết quả không nộp thêm; phòng thi không gửi câu trả lời lần hai.
+
+**Không khôi phục** khi: đã bấm Rời phòng (QR lại thì điền sẵn tên, không tự vào); phòng đã hết hạn hoặc không còn (báo ngắn, ẩn ô nhập tên, xoá bản lưu); giáo viên đóng phòng khi chưa bắt đầu câu nào (báo "Giáo viên đã đóng phòng", không hiện màn kết quả 0 điểm); bài tự làm bị khoá trong lúc đi vắng (về trang đầu với hộp khoá như khi bấm Bắt đầu); phiên giáo viên hết hạn (về đăng nhập, địa chỉ giữ `#/phong/1234`, đăng nhập xong vào lại đúng phòng); giáo viên tải lại khi phòng đã kết thúc, đã đóng hoặc là phòng của người khác (về danh sách phòng kèm câu báo); bản lưu cũ hơn 3 giờ hoặc hỏng; đã đóng hẳn tab (bài tự làm mất); trình duyệt chặn storage (trang vẫn chạy, chỉ không khôi phục). Mở file trên máy (`file://`): mọi lệnh history/storage đều bọc `try`, trang chạy như trước.
 
 ## Triển khai lên Vercel
 
