@@ -53,7 +53,7 @@ function hostOpen(code,room,o){
   if(o.how){const u=location.pathname+location.search+'#/phong/'+code;nav(u,o.how==='push'?{state:{s:'host',back:1}}:{replace:true,state:{s:'host',back:hstate().back}});}
   HV.code=code;HV.room=room||null;HV.on=true;HV.busy=false;HV.restore=!!o.restore;
   show('host');$('#hMsg').textContent='';
-  const url=studentUrl()+'?room='+code;
+  const url=pageUrl('room',code);   // <origin>/p/1234 (mở file: p/index.html?room=1234)
   $('#hCode').textContent=code;$('#hCodeSmall').textContent='Phòng '+code;$('#hLink').textContent=url;
   const box=$('#hQr');box.replaceChildren();
   if(window.QRCode){try{new QRCode(box,{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});}catch(e){}}

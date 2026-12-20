@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Khoá chế độ tự ôn (tự chọn bài, tự làm ở trang đầu).
+ * Mở cho ôn tập: bài nào học sinh được tự làm ở trang ôn tập (/on-tap).
  * - Bài mới mặc định KHOÁ: học sinh chỉ làm được trong phòng thi do giáo viên mở.
  * - Giáo viên mở/khoá từng bài cho tự ôn ở trang giáo viên (api/admin.js, cần đăng nhập).
  * - Khi có phòng thi đang mở cho một bài, bài đó tự khoá cho tới khi phòng kết thúc hoặc hết hạn,

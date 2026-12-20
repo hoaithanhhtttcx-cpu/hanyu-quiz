@@ -17,7 +17,9 @@ Theo khuôn của `js/data/lesson17.js` (đọc file đó trước để bắt g
 ```js
 "use strict";
 /* Bài N · <tên điểm ngữ pháp>  (20 câu: 6 trắc nghiệm, 5 sắp xếp, 5 sửa câu sai, 4 điền từ) */
-LESSONS[N]={title:'Bài N · <tên ngắn bằng chữ Hán>',qs:mix([
+LESSONS[N]={title:'Bài N · <tên ngắn bằng chữ Hán>',tips:[
+ 'Mẹo ngắn 1 về điểm ngữ pháp. VD: 例句。',   // tuỳ chọn: 4–8 mẹo cho khung "Khởi động" ở phòng chờ
+],qs:mix([
  [ /* 6 câu */ mc('Đề?',['đúng','nhiễu','nhiễu','nhiễu'],0,'Giải thích.') ],
  [ /* 5 câu */ od('Nghĩa tiếng Việt.',['从','左','到','右'],'Giải thích.') ],
  [ /* 5 câu */ fx('Câu sai。',['Câu đúng。','…','…','…'],0,'Giải thích.') ],
@@ -31,13 +33,14 @@ Quy tắc soạn (vi phạm là học sinh bị chấm sai oan):
 - `fx`: tham số đầu là câu sai thật, có đúng một lỗi; đáp án đúng khác câu sai.
 - `cz`: đề có chỗ trống `____`; chỉ một lựa chọn điền vào là đúng.
 - `od`: mảng từ theo thứ tự ĐÚNG, không có dấu câu cuối (trang tự thêm 。). Thử mọi cách xếp hợp lý khác: nếu còn cách đúng ngữ pháp, hoặc gộp từ để khoá trật tự, hoặc liệt kê chuỗi ghép được chấp nhận trong tham số thứ tư `alts` (chuỗi các ô nối liền, không dấu câu). Ô từ lặp lại (như 越 … 越) là chỗ hay sinh nhiều đáp án.
+- `tips` (tuỳ chọn): mỗi mẹo một câu ngắn (dưới ~90 ký tự), ví dụ KHÔNG lấy từ câu hỏi của bài (không lộ đáp án trước giờ thi). Không có `tips` thì phòng chờ ẩn khung "Khởi động".
 - Không lặp câu giữa các bài; chủ đề câu gần gũi sinh viên (lớp học, ký túc xá, đi chơi, mua sắm).
 
 ## 2. Nối bài vào trang
 
-1. `index.html`: thêm `<script src="js/data/lessonN.js"></script>` sau script bài lớn nhất đang có, trước `js/util.js`. `giao-vien/index.html`: thêm `<script src="../js/data/lessonN.js"></script>` ở chỗ tương ứng.
-2. `index.html`, màn hình trang đầu: thêm nút `<button class="lesson" data-l="N" aria-pressed="false"><b>Bài N · …</b><span>mô tả ngắn</span></button>` theo thứ tự số bài.
-3. (Trang giáo viên tự tạo nút bảng xếp hạng, ô chọn bài phòng thi và danh sách tự ôn từ `LESSONS`, không cần sửa.)
+1. Thêm `<script src="../js/data/lessonN.js"></script>` sau script bài lớn nhất đang có, trước `../js/util.js`, vào CẢ BA trang `p/index.html` (phòng thi), `on-tap/index.html` (ôn tập) và `giao-vien/index.html`. KHÔNG thêm vào `index.html` (cổng không nạp dữ liệu bài).
+2. `on-tap/index.html`, trong `#cards`: thêm nút `<button class="lesson" data-l="N" aria-pressed="false"><b>Bài N · …</b><span>mô tả ngắn</span></button>` theo thứ tự số bài (trang tự bọc thành thẻ bài có trạng thái và nút chế độ).
+3. (Trang giáo viên tự tạo nút bảng xếp hạng, ô chọn bài phòng thi và danh sách "Mở cho ôn tập" từ `LESSONS`, không cần sửa.)
 4. `index.html` `<title>`: cập nhật khoảng bài (ví dụ "Bài 16–18").
 5. `js/leaderboard.js`: thêm `N:[]` vào `DBROWS` và N vào mảng `[...].forEach` trong `initDB`.
 6. `tests/smoke.js`: thêm N vào `for (const L of [...])`.

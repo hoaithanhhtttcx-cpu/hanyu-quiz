@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phòng thi · Quiz ngữ pháp 汉语教程</title>
+<!-- /p/1234/ (có "/" cuối) làm hỏng đường dẫn "../": bỏ "/" cuối trước khi nạp gì -->
+<script>if(/\/p\/[^/]+\/$/.test(location.pathname))location.replace(location.pathname.slice(0,-1)+location.search+location.hash);</script>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div id="jConn" class="conn hide" role="status" aria-live="polite">Mất kết nối, đang thử lại…</div>
+<main>
+<!-- JOIN: nhập tên, phòng chờ (tên các bạn, khởi động, đổi tên), đếm ngược, thông báo phòng -->
+<section id="join">
+  <h1>Phòng <span id="jCode"></span></h1>
+  <p class="sub" id="jLesson"></p>
+  <div class="card" id="jForm">
+    <label for="jName" style="margin-top:0">Tên của bạn</label>
+    <input type="text" id="jName" maxlength="20" autocomplete="off" placeholder="Ví dụ: Lan 12A">
+    <div style="height:12px"></div>
+    <button class="btn" id="jGo" disabled>Vào phòng</button>
+    <div class="note" id="jMsg" aria-live="polite"></div>
+  </div>
+  <div class="card hide" id="jWait" style="text-align:center">
+    <h2 id="jHello" aria-live="polite"></h2>
+    <div class="count" id="jBig" aria-live="polite"></div>
+    <p id="jStatus"></p>
+    <p class="note" id="jCount"></p>
+    <div id="jLobby" class="hide">
+      <div class="chips" id="jChips"></div>
+      <button class="btn small ghost" id="jRenB">Đổi tên</button>
+      <div id="jRen" class="hide">
+        <label for="jNew">Tên mới</label>
+        <input type="text" id="jNew" maxlength="20" autocomplete="off">
+        <div style="height:8px"></div>
+        <div class="row"><button class="btn ghost" id="jRenX">Huỷ</button><button class="btn" id="jRenGo">Lưu</button></div>
+      </div>
+      <div class="note" id="jRenMsg" aria-live="polite"></div>
+      <div class="warm hide" id="jWarm"><b>Khởi động</b><p id="jTip"></p></div>
+    </div>
+  </div>
+  <button class="link" id="jHome">Nhầm phòng? Về trang đầu</button>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="hide">
+  <div class="top"><span id="qno"></span><span>Điểm: <span id="sc">0</span></span></div>
+  <div class="bar"><i id="tb"></i></div>
+  <div class="card">
+    <span class="kind" id="kind"></span>
+    <div class="prompt" id="prompt"></div>
+    <div class="sent hide" id="sent"></div>
+    <div id="body"></div>
+    <div class="row hide" id="orderBtns"><button class="btn ghost" id="clr">Làm lại</button><button class="btn" id="chk">Kiểm tra</button></div>
+    <div class="fb hide" id="fb" aria-live="polite">
+      <div id="stk"></div><h3 id="fbT"></h3><div class="ans" id="fbA"></div><p id="fbE"></p>
+      <div class="rankline hide" id="fbR"></div>
+      <button class="btn" id="next">Câu tiếp</button>
+    </div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="hide">
+  <div class="card" style="text-align:center">
+    <div id="rStk"></div>
+    <div class="sub" id="rName" style="margin:0"></div>
+    <div class="big" id="rScore"></div>
+    <div class="sub" style="margin:0">điểm</div>
+    <div class="stats"><div><b id="rOk"></b>câu đúng</div><div><b id="rTime"></b>tổng thời gian</div><div><b id="rRank"></b>hạng</div></div>
+    <div class="note" id="rSave"></div>
+    <div id="rCodeWrap">
+      <div class="note">Mã kết quả (đọc cho giáo viên nếu bảng chung chưa hoạt động):</div>
+      <div class="code" id="rCode"></div>
+    </div>
+  </div>
+  <div class="card"><h2>Bảng xếp hạng</h2><div id="rBoard"></div></div>
+  <div class="card" id="missCard"><h2>Ôn lại câu sai</h2><div id="miss"></div></div>
+  <button class="btn ghost hide" id="rPractice">Ôn lại bài này ở nhà</button>
+  <div class="row"><button class="btn ghost" id="again">Làm lại</button><button class="btn" id="home2">Về trang đầu</button></div>
+</section>
+</main>
+
+<!-- Hỏi lại khi bấm nút Back của điện thoại trong phòng thi -->
+<div id="leaveDlg" class="dlg hide" role="dialog" aria-modal="true" aria-labelledby="leaveDlgT">
+  <div class="card">
+    <h2 id="leaveDlgT">Rời phòng?</h2>
+    <p>Bạn sẽ ra khỏi phòng thi. Vào lại bằng cùng tên thì vẫn giữ điểm.</p>
+    <div class="row"><button class="btn ghost" id="leaveDlgX">Ở lại</button><button class="btn" id="leaveDlgGo">Rời phòng</button></div>
+  </div>
+</div>
+
+<!-- Trang nằm trong thư mục p/ (Vercel đưa /p/1234 về p/index.html, xem vercel.json), nên API và mã nguồn ở thư mục cha.
+     Script thường, nạp theo thứ tự, dùng chung biến toàn cục. -->
+<script>window.API_BASE='../';</script>
+<script src="../js/config.js"></script>
+<script src="../js/data/helpers.js"></script>
+<script src="../js/data/lesson16.js"></script>
+<script src="../js/data/lesson17.js"></script>
+<script src="../js/util.js"></script>
+<script src="../js/router.js"></script>
+<script src="../js/board.js"></script>
+<script src="../js/stickers.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/live.js"></script>
+<script src="../js/room.js"></script>
+</body>
+</html>

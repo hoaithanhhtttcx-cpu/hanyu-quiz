@@ -59,8 +59,8 @@
     <div id="roomList"></div>
   </div>
   <div class="card srv" id="gateCard">
-    <h2>Cho học sinh tự ôn</h2>
-    <p class="note" style="margin-top:0">Bài mới mặc định khoá: học sinh chỉ làm được trong phòng thi bạn mở. Mở một bài để học sinh tự làm ở trang đầu (ôn ở nhà). Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
+    <h2>Mở cho ôn tập</h2>
+    <p class="note" style="margin-top:0">Bài mới mặc định khoá: học sinh chỉ làm được trong phòng thi bạn mở. Mở một bài để học sinh tự làm ở trang Ôn tập ở nhà. Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
     <div id="gateRows"></div>
     <div class="note" id="gateMsg" aria-live="polite"></div>
   </div>
@@ -68,7 +68,7 @@
     <h2>Mã QR cho học sinh</h2>
     <label for="qrlink" style="margin-top:0">Đường dẫn quiz</label>
     <input type="text" id="qrlink" autocomplete="off">
-    <p class="note">Mặc định là trang của học sinh. Đổi đường dẫn nếu cần, rồi bấm tạo QR.</p>
+    <p class="note">Mặc định là trang đầu của học sinh (cổng: vào lớp bằng mã, hoặc ôn tập ở nhà). Đổi đường dẫn nếu cần, rồi bấm tạo QR.</p>
     <button class="btn small" id="mkqr">Tạo mã QR</button>
     <div id="qr"></div>
   </div>
@@ -125,7 +125,7 @@
         <div class="note" style="margin-top:0">Quét mã hoặc vào trang và nhập mã phòng</div>
         <div class="code-big" id="hCode"></div>
         <div id="hQr"></div>
-        <div class="note" id="hLink" style="word-break:break-all"></div>
+        <div class="hlink" id="hLink"></div>
       </div>
       <div class="card">
         <h2><span id="hCount">0</span> bạn đã vào phòng</h2>
@@ -167,6 +167,7 @@
 <script src="../js/util.js"></script>
 <script src="../js/router.js"></script>
 <script src="../js/storage.js"></script>
+<script src="../js/board.js"></script>
 <script src="../js/leaderboard.js"></script>
 <script src="../js/teacher.js"></script>
 <script src="../js/host.js"></script>

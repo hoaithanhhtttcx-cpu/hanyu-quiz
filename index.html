@@ -9,125 +9,29 @@
 </head>
 <body>
 <main>
-<!-- HOME -->
-<section id="home">
+<!-- CỔNG: hai thẻ lớn. Phòng thi ở p/ (/p/1234), ôn tập ở on-tap/ (/on-tap). -->
+<section id="gate">
   <h1>Quiz ngữ pháp 汉语教程</h1>
-  <p class="sub">Giáo trình 第二册下 · 20 câu mỗi bài · càng nhanh càng nhiều điểm</p>
-  <div class="card hide" id="resume" aria-live="polite">
-    <p id="resumeT" style="margin:0;font-weight:600"></p>
-    <p class="note" style="margin:2px 0 12px">Đồng hồ của câu đang làm vẫn chạy.</p>
-    <div class="row"><button class="btn ghost small" id="resumeX" style="flex:.45">Bỏ bài này</button><button class="btn" id="resumeGo">Làm tiếp</button></div>
+  <p class="sub">Giáo trình 第二册下 · càng nhanh càng nhiều điểm</p>
+  <div class="card gate-card">
+    <h2>Vào lớp</h2>
+    <label for="code">Mã phòng 4 số cô đưa</label>
+    <div class="row codeRow"><input type="text" id="code" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="4821" aria-describedby="codeMsg"><button class="btn" id="codeGo">Vào</button></div>
+    <p class="note" id="codeMsg" role="alert" aria-live="polite"></p>
+    <button class="btn ghost hide" id="back2room"></button>
   </div>
-  <div class="card">
-    <label for="name" style="margin-top:0">Tên của bạn</label>
-    <input type="text" id="name" maxlength="20" autocomplete="off" placeholder="Ví dụ: Lan 12A">
-    <label>Chọn bài</label>
-    <button class="lesson" data-l="16" aria-pressed="true"><b>Bài 16 · 存现句</b><span>Câu tồn hiện + 越来越 / 越……越……</span></button>
-    <button class="lesson" data-l="17" aria-pressed="false"><b>Bài 17 · 把字句</b><span>Câu chữ 把: 把 + tân ngữ + động từ + 在/到/给/成</span></button>
-    <p class="note">20 câu: 6 trắc nghiệm, 5 sắp xếp câu, 5 sửa câu sai, 4 điền từ. Đúng được 100 điểm, thêm tối đa 50 điểm thưởng tốc độ và thưởng khi đúng liên tiếp.</p>
-    <button class="btn" id="start">Bắt đầu</button>
-    <div class="note" id="startMsg" aria-live="polite"></div>
-  </div>
-  <div class="card">
-    <label for="roomin" style="margin-top:0">Vào phòng thi của lớp (mã 4 số giáo viên đưa)</label>
-    <div class="row"><input type="text" id="roomin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Ví dụ: 4821"><button class="btn small" id="roomgo" style="flex:none">Vào phòng</button></div>
-    <p class="note" id="roomMsg" aria-live="polite"></p>
-  </div>
+  <a class="card gate-card gate-link" id="toPractice" href="on-tap/">
+    <h2>Ôn tập ở nhà</h2>
+    <p>Tự chọn bài đã được mở, làm theo tốc độ riêng.</p>
+    <p class="note hide" id="draftNote"></p>
+  </a>
+  <p class="foot"><a class="link" id="gvLink" href="giao-vien/">Trang giáo viên</a></p>
 </section>
-
-<!-- QUIZ -->
-<section id="quiz" class="hide">
-  <div class="top"><span id="qno"></span><span>Điểm: <span id="sc">0</span></span></div>
-  <div class="bar"><i id="tb"></i></div>
-  <div class="card">
-    <span class="kind" id="kind"></span>
-    <div class="prompt" id="prompt"></div>
-    <div class="sent hide" id="sent"></div>
-    <div id="body"></div>
-    <div class="row hide" id="orderBtns"><button class="btn ghost" id="clr">Làm lại</button><button class="btn" id="chk">Kiểm tra</button></div>
-    <div class="fb hide" id="fb" aria-live="polite">
-      <div id="stk"></div><h3 id="fbT"></h3><div class="ans" id="fbA"></div><p id="fbE"></p>
-      <div class="rankline hide" id="fbR"></div>
-      <button class="btn" id="next">Câu tiếp</button>
-    </div>
-  </div>
-</section>
-
-<!-- RESULT -->
-<section id="result" class="hide">
-  <div class="card" style="text-align:center">
-    <div id="rStk"></div>
-    <div class="sub" id="rName" style="margin:0"></div>
-    <div class="big" id="rScore"></div>
-    <div class="sub" style="margin:0">điểm</div>
-    <div class="stats"><div><b id="rOk"></b>câu đúng</div><div><b id="rTime"></b>tổng thời gian</div><div><b id="rRank"></b>hạng</div></div>
-    <div class="note" id="rSave"></div>
-    <div id="rCodeWrap">
-      <div class="note">Mã kết quả (đọc cho giáo viên nếu bảng chung chưa hoạt động):</div>
-      <div class="code" id="rCode"></div>
-    </div>
-  </div>
-  <div class="card"><h2>Bảng xếp hạng</h2><div id="rBoard"></div></div>
-  <div class="card" id="missCard"><h2>Ôn lại câu sai</h2><div id="miss"></div></div>
-  <div class="row"><button class="btn ghost" id="again">Làm lại</button><button class="btn" id="home2">Về trang đầu</button></div>
-</section>
-
-<!-- JOIN: học sinh vào phòng thi, nhập tên, chờ giáo viên -->
-<section id="join" class="hide">
-  <h1>Phòng <span id="jCode"></span></h1>
-  <p class="sub" id="jLesson"></p>
-  <div class="card" id="jForm">
-    <label for="jName" style="margin-top:0">Tên của bạn</label>
-    <input type="text" id="jName" maxlength="20" autocomplete="off" placeholder="Ví dụ: Lan 12A">
-    <div style="height:12px"></div>
-    <button class="btn" id="jGo">Vào phòng</button>
-    <div class="note" id="jMsg" aria-live="polite"></div>
-  </div>
-  <div class="card hide" id="jWait" style="text-align:center" aria-live="polite">
-    <h2 id="jHello"></h2>
-    <div class="count" id="jBig"></div>
-    <p id="jStatus"></p>
-    <p class="note" id="jCount"></p>
-  </div>
-  <button class="link" id="jHome">Rời phòng, về trang đầu</button>
-</section>
-
-
 </main>
 
-<!-- Thông báo khi học sinh bấm Bắt đầu vào bài đang khoá -->
-<div id="gateDlg" class="dlg hide" role="dialog" aria-modal="true" aria-labelledby="gateDlgT" aria-describedby="gateDlgP">
-  <div class="card">
-    <h2 id="gateDlgT"></h2>
-    <p id="gateDlgP"></p>
-    <div class="row"><button class="btn ghost" id="gateDlgX">Đóng</button><button class="btn" id="gateDlgGo">Nhập mã phòng</button></div>
-  </div>
-</div>
-
-<!-- Hỏi lại khi bấm nút Back của điện thoại trong phòng thi -->
-<div id="leaveDlg" class="dlg hide" role="dialog" aria-modal="true" aria-labelledby="leaveDlgT">
-  <div class="card">
-    <h2 id="leaveDlgT">Rời phòng?</h2>
-    <p>Bạn sẽ ra khỏi phòng thi. Vào lại bằng cùng tên thì vẫn giữ điểm.</p>
-    <div class="row"><button class="btn ghost" id="leaveDlgX">Ở lại</button><button class="btn" id="leaveDlgGo">Rời phòng</button></div>
-  </div>
-</div>
-
-<!-- Mã nguồn của trang, nạp theo thứ tự (script thường, dùng chung biến toàn cục) -->
-<script src="js/config.js"></script>
-<script src="js/data/helpers.js"></script>
-<script src="js/data/lesson16.js"></script>
-<script src="js/data/lesson17.js"></script>
+<!-- Cổng chỉ cần tiện ích, địa chỉ/bản lưu và phần khởi động của cổng -->
 <script src="js/util.js"></script>
 <script src="js/router.js"></script>
-<script src="js/storage.js"></script>
-<script src="js/leaderboard.js"></script>
-<script src="js/quiz.js"></script>
-<script src="js/stickers.js"></script>
-<script src="js/result.js"></script>
-<script src="js/live.js"></script>
-<script src="js/practice.js"></script>
-<script src="js/main.js"></script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script src="js/gate.js"></script>
 </body>
 </html>

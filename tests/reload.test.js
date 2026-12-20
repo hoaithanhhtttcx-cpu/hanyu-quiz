@@ -2,7 +2,10 @@
 /* Tải lại trang và nút Back/Forward (xem README "Tải lại trang và nút Back").
    Chạy trang thật trong jsdom với địa chỉ http://localhost/ (không phải file://) để history.pushState/replaceState
    và popstate chạy như trình duyệt; các file js/ được trả từ ổ đĩa qua requestInterceptor.
-   "Tải lại" = đóng cửa sổ jsdom rồi mở cửa sổ mới cùng địa chỉ (cả ?room= và #...), cùng history.state,
+   Bốn trang: cổng "/" (index.html), ôn tập "/on-tap" (on-tap/index.html), phòng "/p/1234" (p/index.html, giả lập rewrite
+   của vercel.json), giáo viên "/giao-vien/". jsdom không chuyển được sang tài liệu khác: goPage() ghi vào p.gone
+   ({u, r: replace}); Back/history.go lùi quá mục đầu của trang (sang trang trước) ghi {back: n}.
+   "Tải lại" = đóng cửa sổ jsdom rồi mở cửa sổ mới cùng địa chỉ (cả #...), cùng history.state,
    cùng sessionStorage/localStorage (Map trong bộ nhớ), cùng cookie và cùng Redis giả.
    "Đóng tab" = mở cửa sổ mới với sessionStorage trống (localStorage vẫn dùng chung).
    Đồng hồ: Date.now() của trang và của máy chủ giả cộng thêm CLK.shift, để giả lập thời gian trôi trong lúc tải lại. */
@@ -59,11 +62,12 @@ const interceptor = requestInterceptor(req => {
 });
 const mkStore = m => ({ getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), clear: () => m.clear() });
 const newTab = () => ({ ls: new Map(), ss: new Map(), jar: {} });
-/* page: 'S' học sinh (index.html) hoặc 'T' giáo viên (giao-vien/index.html). o: {tab, tail ('?room=..', '#/..'), state, block, file}. */
+/* page: 'G' cổng, 'O' ôn tập, 'P' phòng (tail = mã phòng), 'T' giáo viên. o: {tab, tail ('#/..', mã phòng, '?room=..'), state, block}. */
+const PAGES = { G: ['index.html', ''], O: ['on-tap/index.html', 'on-tap'], P: ['p/index.html', 'p/'], T: ['giao-vien/index.html', 'giao-vien/'] };
 async function open(page, o = {}) {
   const tab = o.tab || newTab();
-  const file = path.join(ROOT, page === 'T' ? 'giao-vien/index.html' : 'index.html');
-  const url = o.href || ('http://localhost/' + (page === 'T' ? 'giao-vien/' : '') + (o.tail || ''));
+  const file = path.join(ROOT, PAGES[page][0]);
+  const url = o.href || ('http://localhost/' + PAGES[page][1] + (o.tail || ''));
   const errs = [];
   const dom = new JSDOM(fs.readFileSync(file, 'utf8'), {
     url, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, resources: { interceptors: [interceptor] },
@@ -73,6 +77,7 @@ async function open(page, o = {}) {
       const D = w.Date, realNow = D.now.bind(D); D.now = () => realNow() + CLK.shift;
       w.LIVE_POLL = 40;
       w.fetch = fetchFor(tab.jar);
+      w.__gone = []; w.GO_PAGE = (u, r) => w.__gone.push({ u, r });
       if (o.block) {   // storage bị chặn: chính getter ném lỗi (iframe sandbox)
         for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(w, k, { configurable: true, get() { throw new Error('SecurityError'); } });
       } else {
@@ -84,7 +89,8 @@ async function open(page, o = {}) {
       const oPush = hs.pushState.bind(hs), oRep = hs.replaceState.bind(hs), oGo = hs.go.bind(hs);
       hs.pushState = (st, t, u) => { oPush(st, t, u); T.list = T.list.slice(0, T.idx + 1); T.list.push({ state: st, url: w.location.href }); T.idx++; };
       hs.replaceState = (st, t, u) => { oRep(st, t, u); T.list[T.idx] = { state: st, url: w.location.href }; };
-      hs.go = n => { n = +n || 0; const j = Math.max(0, Math.min(T.list.length - 1, T.idx + n)); T.idx = j; oGo(n); };
+      hs.go = n => { n = +n || 0; if (T.idx + n < 0) { w.__gone.push({ back: n }); return; }   // lùi sang trang trước (tài liệu khác)
+        const j = Math.min(T.list.length - 1, T.idx + n); T.idx = j; oGo(n); };
       hs.back = () => hs.go(-1); hs.forward = () => hs.go(1);
       if (o.hist && o.hist.length) {   // tải lại: các mục phía trước còn nguyên, history.state còn nguyên
         try { hs.replaceState(o.hist[0].state, '', o.hist[0].url); for (const e of o.hist.slice(1)) hs.pushState(e.state, '', e.url); } catch (e) {}
@@ -93,10 +99,10 @@ async function open(page, o = {}) {
   });
   const w = dom.window, d = w.document;
   const $ = s => d.querySelector(s), $$ = s => [...d.querySelectorAll(s)];
-  const p = { page, tab, w, d, $, $$, errs, vis: id => !!$('#' + id) && !$('#' + id).classList.contains('hide'),
+  const p = { page, tab, w, d, $, $$, errs, gone: w.__gone, vis: id => !!$('#' + id) && !$('#' + id).classList.contains('hide'),
     url: () => w.location.pathname + w.location.search + w.location.hash, ev: s => w.eval(s),
     shown: () => $$('main>section').filter(x => !x.classList.contains('hide')).map(x => x.id) };
-  await until(() => { try { return w.eval('typeof boot') !== 'undefined' || w.eval('typeof goHome') === 'function'; } catch (e) { return false; } }, 3000);
+  await until(() => { try { return w.eval('typeof boot') !== 'undefined' || w.eval('typeof goHome') === 'function' || w.eval('typeof liveOpen') === 'function' || w.eval('typeof codeGo') === 'function'; } catch (e) { return false; } }, 3000);
   await sleep(o.wait == null ? 150 : o.wait);
   return p;
 }
@@ -125,9 +131,21 @@ const optsText = p => p.$$('#body .opt,#pool .tile').map(x => x.textContent).joi
 const width = p => parseFloat(p.$('#tb').style.width);
 const ssJ = (p, k) => { const v = p.tab.ss.get(k); return v == null ? null : JSON.parse(v); };
 const lsJ = (p, k) => { const v = p.tab.ls.get(k); try { return v == null ? null : JSON.parse(v); } catch (e) { return v; } };
-function startSelf(p, L, name) {
-  p.$('#name').value = name; p.$$('[data-l]').find(b => b.dataset.l == L).click(); p.$('#start').click();
+/* Ôn tập: điền tên, bấm thẻ bài, chọn chế độ (mặc định "Cả bài"). */
+function startSelf(p, L, name, mode = 'full') {
+  p.$('#name').value = name; p.$$('[data-l]').find(b => b.dataset.l == L).click(); p.$('[data-card="' + L + '"] [data-mode="' + mode + '"]').click();
 }
+/* Cổng → gõ mã → trang phòng (cùng tab). Trả trang phòng. */
+async function viaGate(tab, code, o = {}) {
+  const g = await open('G', { tab, block: o.block });
+  g.$('#code').value = code; g.$('#code').dispatchEvent(new g.w.Event('input', { bubbles: true }));
+  const ok = g.gone.length === 1 && g.gone[0].u === 'http://localhost/p/' + code && !g.gone[0].r;
+  g.w.close();
+  const q = await open('P', Object.assign({ tab, tail: code }, o));
+  q.viaOk = ok; return q;
+}
+/* Trang đã chuyển về cổng: thay mục bằng "/" (replace) hoặc lùi về mục cổng sẵn có (back). */
+const toGate = (p, how) => { const x = p.gone[p.gone.length - 1]; return !!x && (how === 'back' ? !!x.back : how === 'replace' ? x.u === 'http://localhost/' && x.r : (x.back || (x.u === 'http://localhost/' && x.r))); };
 /* Đi tới câu idx (0-based) bằng cách trả lời đúng (hoặc theo hàm pick). */
 function goTo(p, idx, pick = () => true) {
   while (p.ev('S.i') < idx) { answer(p, pick(p.ev('S.i'))); p.$('#next').click(); }
@@ -145,19 +163,19 @@ const LESSONS_CACHE = {};
   for (const L of [16, 17]) await api(TJ, 'admin', 'POST', { action: 'practice', lesson: L, open: true });
 
   console.log('== Tự làm bài ==');
-  let p = await open('S');
+  let p = await open('O');
   LESSONS_CACHE[16] = p.ev('LESSONS[16].qs.map(q=>({t:q.t}))'); LESSONS_CACHE[17] = p.ev('LESSONS[17].qs.map(q=>({t:q.t}))');
-  chk('trang đầu: địa chỉ "/"', p.url() === '/' && p.vis('home') && !p.vis('resume'), p.url());
+  chk('danh sách: địa chỉ "/on-tap"', p.url() === '/on-tap' && p.vis('home') && !p.vis('resume'), p.url());
   const h0 = p.w.history.length;
   startSelf(p, 16, 'Lan');
-  chk('Bắt đầu: địa chỉ "/#/bai/16", thêm đúng 1 mục lịch sử', p.url() === '/#/bai/16' && p.w.history.length === h0 + 1, [p.url(), p.w.history.length, h0]);
+  chk('Bắt đầu: địa chỉ "/on-tap#/bai/16", thêm đúng 1 mục lịch sử', p.url() === '/on-tap#/bai/16' && p.w.history.length === h0 + 1, [p.url(), p.w.history.length, h0]);
   goTo(p, 6);
-  chk('R38: chuyển 6 câu không thêm mục lịch sử', p.w.history.length === h0 + 1 && p.url() === '/#/bai/16');
+  chk('R38: chuyển 6 câu không thêm mục lịch sử', p.w.history.length === h0 + 1 && p.url() === '/on-tap#/bai/16');
   const b7 = { qno: p.$('#qno').textContent, sc: p.$('#sc').textContent, opts: optsText(p), prompt: p.$('#prompt').textContent, streak: p.ev('S.streak'), tm: p.ev('S.totalMs') };
   CLK.shift += 5000;
   p = await reload(p);
   const lim7 = p.ev('S.limit'), w7 = width(p), exp7 = 100 * (1 - 5 / lim7);
-  chk('R1: tải lại vẫn "/#/bai/16", vào thẳng màn làm bài, không hộp hỏi', p.url() === '/#/bai/16' && p.shown().join() === 'quiz' && !p.vis('gateDlg'), [p.url(), p.shown()]);
+  chk('R1: tải lại vẫn "/on-tap#/bai/16", vào thẳng màn làm bài, không hộp hỏi', p.url() === '/on-tap#/bai/16' && p.shown().join() === 'quiz' && !p.vis('gateDlg'), [p.url(), p.shown()]);
   chk('R1: cùng Câu 7/20, cùng nội dung, cùng thứ tự đáp án/mảnh, cùng điểm', p.$('#qno').textContent === 'Câu 7/20' && p.$('#qno').textContent === b7.qno && p.$('#prompt').textContent === b7.prompt && optsText(p) === b7.opts && p.$('#sc').textContent === b7.sc, { b7, a: [p.$('#qno').textContent, optsText(p), p.$('#sc').textContent] });
   chk('R1: thanh thời gian còn khoảng phần còn lại (đã trôi 5 giây), không đầy lại', w7 < exp7 + 2 && w7 > exp7 - 6, { w7, exp7 });
   chk('R1: chuỗi đúng và totalMs giữ nguyên', p.ev('S.streak') === 6 && p.ev('S.totalMs') === b7.tm);
@@ -166,7 +184,7 @@ const LESSONS_CACHE = {};
   const rec1 = ssJ(p, 'quiz_result_v1').rec;
   chk('R1: totalMs của kết quả gồm cả câu 7 (có ít nhất 5 giây đã trôi)', rec1.time >= b7.tm + 5000, [rec1.time, b7.tm]);
   await until(() => /Đã lưu/.test(p.$('#rSave').textContent));
-  chk('R8: địa chỉ "/#/ket-qua", đã lưu lên bảng chung (1 lần nộp)', p.url() === '/#/ket-qua' && /Đã lưu lên bảng xếp hạng chung/.test(p.$('#rSave').textContent) && ST.lbPost === 1, [p.url(), ST.lbPost]);
+  chk('R8: địa chỉ "/on-tap#/ket-qua", đã lưu lên bảng chung (1 lần nộp)', p.url() === '/on-tap#/ket-qua' && /Đã lưu lên bảng xếp hạng chung/.test(p.$('#rSave').textContent) && ST.lbPost === 1, [p.url(), ST.lbPost]);
   const snap = q => [q.$('#rName').textContent, q.$('#rScore').textContent, q.$('#rOk').textContent, q.$('#rTime').textContent, q.$('#rCode').textContent, q.$('#miss').textContent, q.$('#rRank').textContent].join('#');
   const res0 = snap(p);
   p = await reload(p); await sleep(100);
@@ -179,36 +197,36 @@ const LESSONS_CACHE = {};
   chk('R8: trên Redis chỉ 1 bản ghi của Lan', lbRows === 1, r.body);
   // R10: Back từ kết quả (sau 2 lần tải lại lịch sử jsdom mất mục trước; làm lại trong 1 cửa sổ ở dưới)
   p.$('#again').click(); await sleep(50);
-  chk('R9: Làm lại sau tải lại: bài mới câu 1, cùng tên, "/#/bai/16"', p.vis('quiz') && p.$('#qno').textContent === 'Câu 1/20' && p.ev('S.name') === 'Lan' && p.$('#name').value === 'Lan' && p.url() === '/#/bai/16' && p.ev('S.score') === 0, [p.url(), p.ev('S.name')]);
+  chk('R9: Làm lại sau tải lại: bài mới câu 1, cùng tên, "/on-tap#/bai/16"', p.vis('quiz') && p.$('#qno').textContent === 'Câu 1/20' && p.ev('S.name') === 'Lan' && p.$('#name').value === 'Lan' && p.url() === '/on-tap#/bai/16' && p.ev('S.score') === 0, [p.url(), p.ev('S.name')]);
   chk('R9: Làm lại xoá bản kết quả cũ? (bài dở mới có trong sessionStorage)', ssJ(p, 'quiz_self_v1') && ssJ(p, 'quiz_self_v1').i === 0);
   collect(p); p.w.close();
 
   { // R9 Về trang đầu + R10 Back từ kết quả, trong cùng một cửa sổ
-    let q = await open('S');
+    let q = await open('O');
     const hl = q.w.history.length;
     startSelf(q, 16, 'Minh'); goTo(q, 19, i => i !== 2); answer(q, true); q.$('#next').click(); await sleep(60);
-    chk('R38: cả bài chỉ thêm 1 mục lịch sử (kết quả thay mục bài)', q.w.history.length === hl + 1 && q.url() === '/#/ket-qua', [q.w.history.length, hl]);
+    chk('R38: cả bài chỉ thêm 1 mục lịch sử (kết quả thay mục bài)', q.w.history.length === hl + 1 && q.url() === '/on-tap#/ket-qua', [q.w.history.length, hl]);
     await back(q);
-    chk('R10: Back từ kết quả về trang đầu "/", không quay lại câu 20, không khung làm dở', q.shown().join() === 'home' && q.url() === '/' && !q.vis('resume'), [q.shown(), q.url()]);
+    chk('R10: Back từ kết quả về danh sách "/on-tap", không quay lại câu 20, không khung làm dở', q.shown().join() === 'home' && q.url() === '/on-tap' && !q.vis('resume'), [q.shown(), q.url()]);
     chk('R10: đang ở mục đầu tiên của lịch sử (Back nữa thì rời trang, không vòng lặp)', q.w.history.length === hl + 1);
     await fwd(q, 80);
     chk('Forward về lại kết quả (vẽ lại, không nộp thêm)', q.vis('result') && ST.lbPost === 2, [q.shown(), ST.lbPost]);
     const lbF = ST.lbPost;
     q.$('#again').click(); await sleep(50);
-    chk('R38: Làm lại từ kết quả: thay mục lịch sử, không thêm', q.vis('quiz') && q.url() === '/#/bai/16' && q.w.history.length === hl + 1);
+    chk('R38: Làm lại từ kết quả: thay mục lịch sử, không thêm', q.vis('quiz') && q.url() === '/on-tap#/bai/16' && q.w.history.length === hl + 1);
     goTo(q, 3); await back(q);
-    chk('R38: Back sau Làm lại: về trang đầu, ở mục đầu tiên (Back nữa thì rời trang)', q.shown().join() === 'home' && q.url() === '/' && q.w.__hist.idx === 0, [q.shown(), q.url(), q.w.__hist.idx]);
+    chk('R38: Back sau Làm lại: về trang đầu, ở mục đầu tiên (Back nữa thì rời trang)', q.shown().join() === 'home' && q.url() === '/on-tap' && q.w.__hist.idx === 0, [q.shown(), q.url(), q.w.__hist.idx]);
     await fwd(q, 100); goTo(q, 19); answer(q, true); q.$('#next').click(); await sleep(60);
     q.$('#home2').click(); await sleep(60);
-    chk('R9: Về trang đầu: "/", trang đầu', q.shown().join() === 'home' && q.url() === '/');
+    chk('R9: Về danh sách: "/on-tap", trang đầu', q.shown().join() === 'home' && q.url() === '/on-tap');
     q = await reload(q);
-    chk('R9: tải lại trang đầu vẫn trang đầu, không khung làm dở', q.shown().join() === 'home' && !q.vis('resume') && q.url() === '/');
+    chk('R9: tải lại trang đầu vẫn trang đầu, không khung làm dở', q.shown().join() === 'home' && !q.vis('resume') && q.url() === '/on-tap');
     chk('R9: Về trang đầu lùi về mục trang đầu (Back nữa thì rời trang)', q.w.__hist.idx === 0 && ST.lbPost === lbF + 1, [q.w.__hist.idx, ST.lbPost - lbF]);
     collect(q); q.w.close();
   }
 
   { // R2: câu sắp xếp đang ghép dở
-    let q = await open('S');
+    let q = await open('O');
     startSelf(q, 16, 'Tú'); const oi = LESSONS_CACHE[16].findIndex(x => x.t === 'order'); goTo(q, oi);
     const pool0 = optsText(q); q.$$('#pool .tile')[0].click(); q.$$('#pool .tile')[0].click();
     CLK.shift += 3000;
@@ -220,7 +238,7 @@ const LESSONS_CACHE = {};
   }
 
   { // R3: đang xem đáp án (sai rồi đúng)
-    let q = await open('S');
+    let q = await open('O');
     startSelf(q, 16, 'Hà');
     const mcIdx = LESSONS_CACHE[16].map((x, i) => (x.t === 'mc' ? i : -1)).filter(i => i >= 0);
     goTo(q, mcIdx[1]);
@@ -246,7 +264,7 @@ const LESSONS_CACHE = {};
   }
 
   { // R4 + R7
-    let q = await open('S');
+    let q = await open('O');
     startSelf(q, 16, 'Vy');
     goTo(q, 2); answer(q, false); const wrongPrompt = q.$('#prompt').textContent;
     q = await reload(q);
@@ -264,7 +282,7 @@ const LESSONS_CACHE = {};
   }
 
   { // R5: hết giờ trong lúc tải lại
-    let q = await open('S');
+    let q = await open('O');
     startSelf(q, 16, 'Khoa');
     const mcIdx = LESSONS_CACHE[16].map((x, i) => (x.t === 'mc' ? i : -1)).filter(i => i >= 3);
     goTo(q, mcIdx[0]);
@@ -292,12 +310,12 @@ const LESSONS_CACHE = {};
   }
 
   { // R11, R12, R13, R14, R15, R16
-    let q = await open('S');
+    let q = await open('O');
     startSelf(q, 16, 'Lan'); goTo(q, 6);
     const o7 = optsText(q), sc7 = q.$('#sc').textContent;
     await back(q);
-    chk('R11: Back khi đang làm bài: về trang đầu "/"', q.shown().join() === 'home' && q.url() === '/', [q.shown(), q.url()]);
-    chk('R11: khung "Bạn đang làm dở bài 16, câu 7/20" với Làm tiếp/Bỏ', q.vis('resume') && q.$('#resumeT').textContent === 'Bạn đang làm dở bài 16, câu 7/20' && q.$('#resumeGo').textContent === 'Làm tiếp' && q.$('#resumeX').textContent === 'Bỏ bài này' && /Đồng hồ/.test(q.$('#resume').textContent));
+    chk('R11: Back khi đang làm bài: về danh sách "/on-tap"', q.shown().join() === 'home' && q.url() === '/on-tap', [q.shown(), q.url()]);
+    chk('R11/T22: thẻ bài 16 có khung "Bạn đang làm dở bài 16, câu 7/20" với "Làm tiếp câu 7/20"/Bỏ (trong thẻ bài 16)', q.$('[data-card="16"] #resume') && q.vis('resume') && q.$('#resumeT').textContent === 'Bạn đang làm dở bài 16, câu 7/20' && q.$('#resumeGo').textContent === 'Làm tiếp câu 7/20' && q.$('#resumeX').textContent === 'Bỏ bài này' && /Đồng hồ/.test(q.$('#resume').textContent));
     chk('R11: đồng hồ của câu không chạy ngầm (không có timer)', q.ev('S.timer') === null);
     await fwd(q, 100);
     chk('R15: Forward vào lại câu 7 như Làm tiếp, cùng thứ tự đáp án, không tạo bài mới', q.vis('quiz') && q.$('#qno').textContent === 'Câu 7/20' && optsText(q) === o7 && q.$('#sc').textContent === sc7);
@@ -308,7 +326,7 @@ const LESSONS_CACHE = {};
     const hl = q.w.history.length;
     q.$('#resumeGo').click(); await sleep(100);
     const lim = q.ev('S.limit');
-    chk('R12: Làm tiếp: câu 7, cùng thứ tự đáp án, cùng điểm, "/#/bai/16"', q.vis('quiz') && q.$('#qno').textContent === 'Câu 7/20' && optsText(q) === o7 && q.$('#sc').textContent === sc7 && q.url() === '/#/bai/16' && q.w.history.length === hl + 1);
+    chk('R12: Làm tiếp: câu 7, cùng thứ tự đáp án, cùng điểm, "/on-tap#/bai/16"', q.vis('quiz') && q.$('#qno').textContent === 'Câu 7/20' && optsText(q) === o7 && q.$('#sc').textContent === sc7 && q.url() === '/on-tap#/bai/16' && q.w.history.length === hl + 1);
     chk('R12: đồng hồ đã chạy tiếp trong lúc ở trang đầu', width(q) < 100 - 100 * 3 / lim + 1, width(q));
     await back(q);
     CLK.shift += (lim + 5) * 1000;
@@ -327,41 +345,41 @@ const LESSONS_CACHE = {};
     chk('R13: Bỏ: khung biến mất, bài dở bị xoá khỏi sessionStorage', !q.vis('resume') && !q.tab.ss.has('quiz_self_v1'));
     q = await reload(q);
     chk('R13: tải lại không hiện lại khung', q.shown().join() === 'home' && !q.vis('resume'));
-    q.w.history.pushState({ s: 'quiz', back: 1 }, '', '/#/bai/16'); q.w.history.back(); await sleep(50); await fwd(q, 100);
-    chk('R13: Forward tới "#/bai/16" không khôi phục bài cũ, về trang đầu', q.shown().join() === 'home' && q.url() === '/' && !q.vis('resume'), [q.shown(), q.url()]);
+    q.w.history.pushState({ s: 'quiz', back: 1 }, '', '/on-tap#/bai/16'); q.w.history.back(); await sleep(50); await fwd(q, 100);
+    chk('R13: Forward tới "#/bai/16" không khôi phục bài cũ, về trang đầu', q.shown().join() === 'home' && q.url() === '/on-tap' && !q.vis('resume'), [q.shown(), q.url()]);
     chk('R13: bài bỏ dở không được nộp', ST.lbPost === lb0);
     // R14: có bài dở 16, chọn bài 17 rồi Bắt đầu
     startSelf(q, 16, 'Lan'); goTo(q, 4); await back(q);
     chk('R14: chuẩn bị: khung làm dở bài 16 câu 5', /bài 16, câu 5\/20/.test(q.$('#resumeT').textContent));
     startSelf(q, 17, 'Lan');
     const dr = ssJ(q, 'quiz_self_v1');
-    chk('R14: Bắt đầu bài 17 từ câu 1, bài dở 16 bị thay', q.vis('quiz') && q.$('#qno').textContent === 'Câu 1/20' && q.ev('S.lesson') === 17 && q.ev('S.score') === 0 && dr.lesson === 17 && dr.i === 0 && dr.log.length === 0 && q.url() === '/#/bai/17');
+    chk('R14: Bắt đầu bài 17 từ câu 1, bài dở 16 bị thay', q.vis('quiz') && q.$('#qno').textContent === 'Câu 1/20' && q.ev('S.lesson') === 17 && q.ev('S.score') === 0 && dr.lesson === 17 && dr.i === 0 && dr.log.length === 0 && q.url() === '/on-tap#/bai/17');
     chk('R14: câu hỏi là của bài 17', q.$('#prompt').textContent === q.ev('LESSONS[17].qs[S.qs[0].id!=null?0:0].q') || q.ev('LESSONS[17].qs.some(x=>x.q===S.qs[0].q)'));
     await back(q);
     chk('R14: khung làm dở giờ là bài 17', /bài 17, câu 1\/20/.test(q.$('#resumeT').textContent));
     // R16: đóng tab rồi mở tab mới (sessionStorage mới, localStorage chung)
     const tab2 = { ls: q.tab.ls, ss: new Map(), jar: {} };
     collect(q); q.w.close();
-    q = await open('S', { tab: tab2 });
+    q = await open('O', { tab: tab2 });
     chk('R16: tab mới: trang đầu, không khung làm dở, không tự vào bài', q.shown().join() === 'home' && !q.vis('resume'));
     collect(q); q.w.close();
-    q = await open('S', { tab: tab2, tail: '#/bai/16' });
-    chk('R16: gõ thẳng "/#/bai/16" không có dữ liệu: về trang đầu, địa chỉ "/"', q.shown().join() === 'home' && q.url() === '/' && !q.vis('gateDlg'), [q.shown(), q.url()]);
+    q = await open('O', { tab: tab2, tail: '#/bai/16' });
+    chk('R16: gõ thẳng "/on-tap#/bai/16" không có dữ liệu: về trang đầu, địa chỉ "/on-tap"', q.shown().join() === 'home' && q.url() === '/on-tap' && !q.vis('gateDlg'), [q.shown(), q.url()]);
     collect(q); q.w.close();
-    q = await open('S', { tab: tab2, tail: '#/ket-qua' });
-    chk('R16: gõ thẳng "/#/ket-qua" không có dữ liệu: về trang đầu, "/"', q.shown().join() === 'home' && q.url() === '/');
+    q = await open('O', { tab: tab2, tail: '#/ket-qua' });
+    chk('R16: gõ thẳng "/on-tap#/ket-qua" không có dữ liệu: về danh sách, "/on-tap"', q.shown().join() === 'home' && q.url() === '/on-tap');
     collect(q); q.w.close();
   }
 
   { // R17: trả lại từ bfcache (pageshow persisted)
-    let q = await open('S');
+    let q = await open('O');
     startSelf(q, 16, 'Bảo'); goTo(q, LESSONS_CACHE[16].findIndex(x => x.t === 'mc'));
     const lim = q.ev('S.limit'), w0 = width(q);
     CLK.shift += 6000;
     const ev = new q.w.Event('pageshow'); Object.defineProperty(ev, 'persisted', { value: true }); q.w.dispatchEvent(ev);
     await sleep(250);
     chk('R17: bfcache: đồng hồ khớp giờ thật (đã trôi 6 giây)', width(q) < w0 - 100 * 6 / lim + 3, [w0, width(q)]);
-    chk('R17: chỉ một đồng hồ, địa chỉ khớp màn hình', q.ev('S.timer') !== null && q.url() === '/#/bai/16' && q.shown().join() === 'quiz');
+    chk('R17: chỉ một đồng hồ, địa chỉ khớp màn hình', q.ev('S.timer') !== null && q.url() === '/on-tap#/bai/16' && q.shown().join() === 'quiz');
     CLK.shift += lim * 1000;
     const ev2 = new q.w.Event('pageshow'); Object.defineProperty(ev2, 'persisted', { value: true }); q.w.dispatchEvent(ev2);
     await sleep(300);
@@ -375,15 +393,15 @@ const LESSONS_CACHE = {};
 
   { // R18, R19: bản lưu cũ / hỏng
     const T3 = 3 * 3600 * 1000 + 1000;
-    let q = await open('S');
+    let q = await open('O');
     startSelf(q, 16, 'Lan'); goTo(q, 3);
     const d = ssJ(q, 'quiz_self_v1'); d.at -= T3; q.tab.ss.set('quiz_self_v1', JSON.stringify(d));
     q = await reload(q);
-    chk('R18: bài dở cũ hơn 3 giờ: về trang đầu "/", không khung, bản lưu bị xoá', q.shown().join() === 'home' && q.url() === '/' && !q.vis('resume') && !q.tab.ss.has('quiz_self_v1') && !q.vis('gateDlg'));
+    chk('R18: bài dở cũ hơn 3 giờ: về danh sách "/on-tap", không khung, bản lưu bị xoá', q.shown().join() === 'home' && q.url() === '/on-tap' && !q.vis('resume') && !q.tab.ss.has('quiz_self_v1') && !q.vis('gateDlg'));
     startSelf(q, 16, 'Lan'); goTo(q, 19); answer(q, true); q.$('#next').click(); await sleep(60);
     const rr = ssJ(q, 'quiz_result_v1'); rr.at -= T3; q.tab.ss.set('quiz_result_v1', JSON.stringify(rr));
     q = await reload(q);
-    chk('R18: bản kết quả cũ hơn 3 giờ: về trang đầu "/", bản lưu bị xoá', q.shown().join() === 'home' && q.url() === '/' && !q.tab.ss.has('quiz_result_v1'));
+    chk('R18: bản kết quả cũ hơn 3 giờ: về danh sách "/on-tap", bản lưu bị xoá', q.shown().join() === 'home' && q.url() === '/on-tap' && !q.tab.ss.has('quiz_result_v1'));
     startSelf(q, 16, 'Lan'); goTo(q, 2);
     const good = q.tab.ss.get('quiz_self_v1');
     const bads = {
@@ -400,15 +418,15 @@ const LESSONS_CACHE = {};
       'null': 'null', 'số': '5', 'mảng': '[]'
     };
     for (const [k, v] of Object.entries(bads)) {
-      q.tab.ss.set('quiz_self_v1', v); q.w.history.replaceState({ s: 'quiz', back: 1 }, '', '/#/bai/16');
+      q.tab.ss.set('quiz_self_v1', v); q.w.history.replaceState({ s: 'quiz', back: 1 }, '', '/on-tap#/bai/16');
       q = await reload(q, { wait: 100 });
-      const ok = q.shown().join() === 'home' && q.url() === '/' && !q.vis('resume') && (!q.tab.ss.has('quiz_self_v1') || q.tab.ss.get('quiz_self_v1') === 'null') && !q.vis('gateDlg') && q.errs.length === 0;
+      const ok = q.shown().join() === 'home' && q.url() === '/on-tap' && !q.vis('resume') && (!q.tab.ss.has('quiz_self_v1') || q.tab.ss.get('quiz_self_v1') === 'null') && !q.vis('gateDlg') && q.errs.length === 0;
       chk('R19: bản lưu bài dở ' + k + ': về trang đầu, bị xoá, không lỗi', ok, [q.shown(), q.url(), q.tab.ss.get('quiz_self_v1'), q.errs]);
     }
     for (const [k, v] of Object.entries({ 'không phải JSON': '{', 'thiếu rec': JSON.stringify({ v: 1, at: Date.now() + CLK.shift, wrong: [] }), 'câu sai ngoài khoảng': JSON.stringify(Object.assign(JSON.parse(JSON.stringify(rr)), { at: Date.now() + CLK.shift, wrong: [55] })) })) {
-      q.tab.ss.set('quiz_result_v1', v); q.w.history.replaceState({ s: 'result' }, '', '/#/ket-qua');
+      q.tab.ss.set('quiz_result_v1', v); q.w.history.replaceState({ s: 'result' }, '', '/on-tap#/ket-qua');
       q = await reload(q, { wait: 100 });
-      chk('R19: bản kết quả ' + k + ': về trang đầu, bị xoá, không lỗi', q.shown().join() === 'home' && q.url() === '/' && !q.tab.ss.has('quiz_result_v1') && q.errs.length === 0, [q.shown(), q.errs]);
+      chk('R19: bản kết quả ' + k + ': về trang đầu, bị xoá, không lỗi', q.shown().join() === 'home' && q.url() === '/on-tap' && !q.tab.ss.has('quiz_result_v1') && q.errs.length === 0, [q.shown(), q.errs]);
     }
     startSelf(q, 16, 'Lan');
     chk('R19: sau đó trang vẫn dùng bình thường', q.vis('quiz') && q.$('#qno').textContent === 'Câu 1/20');
@@ -416,16 +434,16 @@ const LESSONS_CACHE = {};
   }
 
   { // R20: bài bị khoá khi tải lại
-    let q = await open('S');
+    let q = await open('O');
     startSelf(q, 16, 'Lan'); goTo(q, 6);
     await api(TJ, 'admin', 'POST', { action: 'practice', lesson: 16, open: false });
     ST.practiceDelay = 300;
     q.w.close();
-    const href = 'http://localhost/#/bai/16';
-    q = await open('S', { tab: q.tab, href, state: { s: 'quiz', back: 1 }, wait: 60 });
+    const href = 'http://localhost/on-tap#/bai/16';
+    q = await open('O', { tab: q.tab, href, state: { s: 'quiz', back: 1 }, wait: 60 });
     chk('R20: đang hỏi máy chủ bài nào được mở thì chưa hiện câu hỏi', !q.vis('quiz'), q.shown());
     await sleep(450); ST.practiceDelay = 0;
-    chk('R20: bài bị khoá: về trang đầu "/", hộp "Bài này chưa được mở", bài dở bị xoá', q.shown().join() === 'home' && q.url() === '/' && q.vis('gateDlg') && /chưa được mở/.test(q.$('#gateDlgT').textContent) && !q.tab.ss.has('quiz_self_v1') && !q.vis('resume'), [q.shown(), q.url(), q.$('#gateDlgT').textContent]);
+    chk('R20: bài bị khoá: về danh sách "/on-tap", hộp "Bài này chưa được mở", bài dở bị xoá', q.shown().join() === 'home' && q.url() === '/on-tap' && q.vis('gateDlg') && /chưa được mở/.test(q.$('#gateDlgT').textContent) && !q.tab.ss.has('quiz_self_v1') && !q.vis('resume'), [q.shown(), q.url(), q.$('#gateDlgT').textContent]);
     q.$('#gateDlgX').click();
     await api(TJ, 'admin', 'POST', { action: 'practice', lesson: 16, open: true });
     q = await reload(q);
@@ -433,7 +451,7 @@ const LESSONS_CACHE = {};
     r = await api(TJ, 'admin', 'POST', { action: 'createRoom', lesson: 16, limits: q.ev('LESSONS[16].qs.map(q=>q.lim||LIM[q.t])') });
     const lockCode = r.body.code;
     q = await reload(q, { wait: 300 });
-    chk('R20: bài đang có phòng thi: về trang đầu, hộp "Bài này đang thi trên lớp"', q.shown().join() === 'home' && q.url() === '/' && q.vis('gateDlg') && /đang thi trên lớp/.test(q.$('#gateDlgT').textContent), [q.shown(), q.$('#gateDlgT').textContent]);
+    chk('R20: bài đang có phòng thi: về trang đầu, hộp "Bài này đang thi trên lớp"', q.shown().join() === 'home' && q.url() === '/on-tap' && q.vis('gateDlg') && /đang thi trên lớp/.test(q.$('#gateDlgT').textContent), [q.shown(), q.$('#gateDlgT').textContent]);
     await api(TJ, 'admin', 'POST', { action: 'closeRoom', code: lockCode });
     q = await reload(q, { wait: 300 });
     startSelf(q, 16, 'Lan'); goTo(q, 2);
@@ -442,38 +460,101 @@ const LESSONS_CACHE = {};
     collect(q); q.w.close();
   }
 
+  { // T7, T21, T24, T30, T17: cổng thấy bài dở, điểm trên thẻ, chế độ ôn câu sai, địa chỉ cũ, "Ôn lại bài này ở nhà"
+    let q = await open('O');
+    const lb0 = ST.lbPost;
+    startSelf(q, 16, 'Lan'); goTo(q, 19, i => ![2, 7, 14].includes(i)); answer(q, true); q.$('#next').click(); await until(() => /Đã lưu|Chưa lưu/.test(q.$('#rSave').textContent));
+    chk('T24: làm cả bài sai câu 3, 8, 15: lưu danh sách câu sai theo bài', JSON.stringify(lsJ(q, 'quiz_wrong_v1')['16']) === '[2,7,14]', lsJ(q, 'quiz_wrong_v1'));
+    const loc0 = lsJ(q, 'quiz_local_v1').length;
+    q.$('#home2').click(); await sleep(50);
+    const n16 = lsJ(q, 'quiz_local_v1').filter(r => r.lesson === 16), best = Math.max(...n16.map(r => r.score));
+    chk('T21: thẻ bài 16 ghi điểm cao nhất và số lần trên máy này', q.$('[data-card="16"] .st').textContent === 'Cao nhất ' + best + ' · ' + n16.length + ' lần', q.$('[data-card="16"] .st').textContent);
+    q.$('[data-l="16"]').click();
+    const wb = q.$('[data-card="16"] [data-mode="wrong"]');
+    chk('T24: nút "Chỉ ôn câu sai lần trước (3 câu)" hiện; bài 17 chưa làm thì không có', !wb.classList.contains('hide') && /\(3 câu\)/.test(wb.textContent) && q.$('[data-card="17"] [data-mode="wrong"]').classList.contains('hide'));
+    wb.click();
+    chk('T24: chế độ ôn câu sai: "Câu 1/3", đúng câu 3 của bài', q.vis('quiz') && q.$('#qno').textContent === 'Câu 1/3' && q.$('#prompt').textContent === q.ev('LESSONS[16].qs[2].q') && q.url() === '/on-tap#/bai/16');
+    answer(q, true); q.$('#next').click();
+    q = await reload(q);
+    chk('T24: tải lại giữa chừng vẫn chế độ ôn câu sai, đúng câu (Câu 2/3)', q.$('#qno').textContent === 'Câu 2/3' && q.ev('S.mode') === 'wrong' && q.$('#prompt').textContent === q.ev('LESSONS[16].qs[7].q'));
+    answer(q, false); q.$('#next').click(); answer(q, true); q.$('#next').click(); await sleep(100);
+    chk('T24: kết quả ghi "Ôn câu sai — không tính lên bảng", không nộp, không thêm vào bảng trên máy, không mã kết quả', q.vis('result') && /Ôn câu sai — không tính lên bảng/.test(q.$('#rSave').textContent) && ST.lbPost === lb0 + 1 && lsJ(q, 'quiz_local_v1').length === loc0 && q.$('#rCodeWrap').classList.contains('hide') && q.url() === '/on-tap#/ket-qua', [ST.lbPost - lb0, q.$('#rSave').textContent]);
+    chk('T24: danh sách câu sai còn câu chưa đúng (câu 8)', JSON.stringify(lsJ(q, 'quiz_wrong_v1')['16']) === '[7]');
+    q = await reload(q);
+    chk('T24: tải lại màn kết quả vẫn không nộp, vẫn ghi không tính lên bảng', q.vis('result') && ST.lbPost === lb0 + 1 && /không tính lên bảng/.test(q.$('#rSave').textContent));
+    q.$('#home2').click(); await sleep(50);
+    startSelf(q, 16, 'Lan'); goTo(q, 6); await back(q);
+    let g = await open('G', { tab: q.tab });
+    chk('T7: cổng cùng tab: "Đang làm dở bài 16, câu 7/20"', g.$('#draftNote').textContent === 'Đang làm dở bài 16, câu 7/20' && !g.$('#draftNote').classList.contains('hide'));
+    collect(g); g.w.close();
+    g = await open('G', { tab: { ls: q.tab.ls, ss: new Map(), jar: {} } });
+    chk('T7: cổng ở tab mới: không có dòng làm dở', g.$('#draftNote').classList.contains('hide'));
+    collect(g); g.w.close();
+    g = await open('G', { tab: q.tab, tail: '#/bai/16' });
+    chk('T30: "/#/bai/16" (địa chỉ cũ) → "/on-tap#/bai/16" bằng replace', g.gone.length === 1 && g.gone[0].u === 'http://localhost/on-tap#/bai/16' && g.gone[0].r, g.gone);
+    collect(g); g.w.close();
+    collect(q); q.w.close();
+    q = await open('O', { tab: q.tab, tail: '#/bai/16' });
+    chk('T30: sang trang ôn tập: làm tiếp câu 7', q.vis('quiz') && q.$('#qno').textContent === 'Câu 7/20');
+    collect(q); q.w.close();
+    const t17 = newTab(); t17.ss.set('quiz_start_v1', JSON.stringify({ v: 1, at: now(), lesson: 17, name: 'Lan' }));
+    q = await open('O', { tab: t17, tail: '#/bai/17', wait: 300 });
+    chk('T17: "Ôn lại bài này ở nhà" (bài đang mở): bắt đầu bài 17 câu 1/20, tên của phòng; Back về danh sách', q.vis('quiz') && q.ev('S.lesson') === 17 && q.$('#qno').textContent === 'Câu 1/20' && q.ev('S.name') === 'Lan' && q.url() === '/on-tap#/bai/17' && q.ev('hstate().back') === 1 && !t17.ss.has('quiz_start_v1'));
+    collect(q); q.w.close();
+  }
+
   console.log('== Phòng thi (học sinh) ==');
   const limits16 = (() => { const t = JSON.parse(JSON.stringify(LESSONS_CACHE[16])); return null; })();
   async function mkRoom(L, jar = TJ) {
-    const q = await open('S', { wait: 50 }); const lim = q.ev('LESSONS[' + L + '].qs.map(q=>q.lim||LIM[q.t])'); q.w.close();
+    const q = await open('O', { wait: 50 }); const lim = q.ev('LESSONS[' + L + '].qs.map(q=>q.lim||LIM[q.t])'); q.w.close();
     const r2 = await api(jar, 'admin', 'POST', { action: 'createRoom', lesson: L, limits: lim });
     return r2.body.code;
   }
   const ctl = async (code, action) => { const g = await api(TJ, 'admin', 'GET', null, { a: 'room', code }); const x = await api(TJ, 'admin', 'POST', { action, code, qi: g.body.room.qi }); return x; };
   const roomOf = async code => (await api(TJ, 'admin', 'GET', null, { a: 'room', code })).body.room;
   let code = await mkRoom(16);
-  { // R21
-    let q = await open('S');
+  { // R21 (T3, T5, T10, T18): cổng → phòng; Back ở màn nhập tên rời trang về cổng, không hỏi
+    const tab = newTab();
+    let q = await viaGate(tab, code);
+    chk('R21: gõ đủ 4 số ở cổng: sang "/p/' + code + '" (thêm mục lịch sử), màn nhập tên', q.viaOk && q.url() === '/p/' + code && q.vis('join') && q.vis('jForm') && q.$('#jCode').textContent === code);
+    chk('R21: trang phòng biết mục trước là cổng (gate)', q.ev('hstate().gate') === 1 && q.ev('hstate().s') === 'join');
     const hl = q.w.history.length;
-    q.$('#roomin').value = code; q.$('#roomgo').click(); await sleep(100);
-    chk('R21: gõ mã: địa chỉ "/?room=' + code + '" (thêm mục lịch sử), màn nhập tên', q.url() === '/?room=' + code && q.w.history.length === hl + 1 && q.vis('join') && q.vis('jForm') && q.$('#jCode').textContent === code);
     await back(q, 100);
-    chk('R21: Back ở màn nhập tên (chưa tải lại): về trang đầu "/"', q.shown().join() === 'home' && q.url() === '/' && !q.vis('leaveDlg'), [q.shown(), q.url()]);
-    await fwd(q, 150);
-    chk('R21: Forward vào lại màn nhập tên', q.vis('jForm') && q.url() === '/?room=' + code);
+    chk('R21: Back ở màn nhập tên (chưa vào): rời trang về cổng, không hỏi Rời phòng, không thêm mục', toGate(q, 'back') && !q.vis('leaveDlg') && q.w.history.length === hl, [q.gone, q.shown()]);
+    collect(q); q.w.close();
+    q = await open('P', { tab, tail: code, hist: [{ state: { s: 'join', gate: 1 }, url: 'http://localhost/p/' + code }] });
+    chk('R21: Forward vào lại màn nhập tên', q.vis('jForm') && q.url() === '/p/' + code);
     q = await reload(q);
-    chk('R21: tải lại ở màn nhập tên vẫn màn nhập tên phòng', q.vis('join') && q.vis('jForm') && q.$('#jCode').textContent === code && q.url() === '/?room=' + code);
+    chk('R21: tải lại ở màn nhập tên vẫn màn nhập tên phòng', q.vis('join') && q.vis('jForm') && q.$('#jCode').textContent === code && q.url() === '/p/' + code);
     await back(q, 100);
-    chk('R21: Back ở màn nhập tên sau khi tải lại: về trang đầu "/", không hỏi Rời phòng', q.shown().join() === 'home' && q.url() === '/' && !q.vis('leaveDlg'), [q.shown(), q.url()]);
-    q.$('#roomin').value = '12a'; q.$('#roomgo').click(); await sleep(80);
-    chk('R21: mã sai định dạng: ở lại trang đầu, báo "4 chữ số", không đổi địa chỉ', q.shown().join() === 'home' && q.url() === '/' && /4 chữ số/.test(q.$('#roomMsg').textContent));
-    q.$('#roomin').value = '0000'; q.$('#roomgo').click(); await sleep(120);
+    chk('R21: Back ở màn nhập tên sau khi tải lại: về cổng, không hỏi Rời phòng', toGate(q, 'back') && !q.vis('leaveDlg'), [q.gone]);
+    collect(q); q.w.close();
+    let g = await open('G', { tab });
+    g.$('#code').value = '12a'; g.$('#codeGo').click(); await sleep(80);
+    chk('R21: mã sai định dạng: ở lại cổng, báo "4 chữ số", không đổi địa chỉ', g.url() === '/' && g.gone.length === 0 && /4 chữ số/.test(g.$('#codeMsg').textContent));
+    collect(g); g.w.close();
+    q = await viaGate(tab, '0000', { wait: 300 });
     chk('R21: không có phòng: báo không tìm thấy, ẩn ô nhập tên', /Không tìm thấy phòng 0000/.test(q.$('#jWait').textContent) && !q.vis('jForm'));
     await back(q, 80);
-    chk('R21: không có phòng: Back về trang đầu', q.shown().join() === 'home' && q.url() === '/');
+    chk('R21: không có phòng: Back về cổng', toGate(q, 'back'));
     collect(q); q.w.close();
+    q = await open('P', { tail: '12a4', wait: 200 });
+    chk('T10: "/p/12a4": báo "Mã phòng gồm 4 chữ số.", ẩn ô tên, không gọi API, nút về cổng', /Mã phòng gồm 4 chữ số/.test(q.$('#jWait').textContent) && !q.vis('jForm') && !ST.calls.some(x => /12a4/.test(x)) && /Về trang đầu/.test(q.$('#jHome').textContent));
+    q.$('#jHome').click(); await sleep(50);
+    chk('T10/T19a: mở thẳng (không qua cổng) rồi Về trang đầu: thay mục bằng cổng "/" (replace)', toGate(q, 'replace'), q.gone);
+    collect(q); q.w.close();
+    // T29, T30: địa chỉ cũ ở cổng
+    g = await open('G', { tail: '?room=' + code });
+    chk('T29: "/?room=' + code + '" → "/p/' + code + '" bằng replace', g.gone.length === 1 && g.gone[0].u === 'http://localhost/p/' + code && g.gone[0].r && !g.$('#code').matches(':focus'), g.gone);
+    collect(g); g.w.close();
+    g = await open('G', { tail: '?room=12' });
+    chk('T29: "/?room=12" → "/p/12" (trang phòng tự báo mã sai), không vòng lặp', g.gone.length === 1 && g.gone[0].u === 'http://localhost/p/12' && g.gone[0].r);
+    collect(g); g.w.close();
+    g = await open('G');
+    chk('T1: cổng "/": hai thẻ, không ô tên, không nút Quay lại phòng, không dòng làm dở, history.state hợp lệ', g.url() === '/' && !g.$('#name') && !g.vis('back2room') && g.$('#draftNote').classList.contains('hide') && g.ev('hstate().s') === 'gate' && g.gone.length === 0);
+    collect(g); g.w.close();
   }
-  let A = await open('S', { tail: '?room=' + code });
+  let A = await open('P', { tail: code });
   { // R22, R23, R24, R25, R26
     A.$('#jName').value = 'Lan'; A.$('#jGo').click(); await until(() => /Chào Lan/.test(A.$('#jHello').textContent));
     await until(() => /1 bạn/.test(A.$('#jCount').textContent), 1000);
@@ -482,6 +563,15 @@ const LESSONS_CACHE = {};
     chk('R22: tải lại ở phòng chờ: tự vào lại, "Chào Lan!", có số bạn', /Chào Lan!/.test(A.$('#jHello').textContent) && /1 bạn/.test(A.$('#jCount').textContent) && A.vis('jWait'));
     const room = await roomOf(code);
     chk('R22: giáo viên không thấy người trùng tên, vẫn 1 bạn', room.players.length === 1, room.players);
+    // T11, T13: chip tên, đổi tên trong phòng chờ
+    await until(() => !!A.$('#jChips .chip.me'), 1000);
+    chk('T11: phòng chờ có chip tên của mình (tô nổi, "(bạn)")', A.$$('#jChips .chip').length === 1 && A.$('#jChips .chip.me').textContent === 'Lan (bạn)' && A.vis('jLobby') && A.vis('jRenB'));
+    A.$('#jRenB').click(); A.$('#jNew').value = 'Lan 12A'; A.$('#jRenGo').click();
+    await until(() => /Chào Lan 12A/.test(A.$('#jHello').textContent), 1000);
+    chk('T13: đổi tên: lời chào, chip, LIVE_KEY đổi; giáo viên thấy tên mới, vẫn 1 bạn', /Chào Lan 12A!/.test(A.$('#jHello').textContent) && /^Lan 12A/.test(A.$('#jChips .chip.me').textContent) && lsJ(A, 'quiz_live_v1').name === 'Lan 12A' && (await roomOf(code)).players.map(x => x.name).join() === 'Lan 12A');
+    A = await reload(A); await until(() => /Chào Lan 12A/.test(A.$('#jHello').textContent));
+    chk('T13: tải lại: tự vào lại với tên mới, không lỗi trùng tên, vẫn 1 bạn', /Chào Lan 12A!/.test(A.$('#jHello').textContent) && (await roomOf(code)).players.length === 1);
+    A.$('#jRenB').click(); A.$('#jNew').value = 'Lan'; A.$('#jRenGo').click(); await until(() => /Chào Lan!/.test(A.$('#jHello').textContent), 1000);
     await ctl(code, 'start');
     await until(() => /Chuẩn bị/.test(A.$('#jStatus').textContent), 1000);
     A = await reload(A, { wait: 60 });
@@ -529,7 +619,7 @@ const LESSONS_CACHE = {};
     // R28: Back trong phòng
     const urlRoom = A.url(); const hl = A.w.history.length;
     await back(A, 100);
-    chk('R28: Back trong phòng: không rời, vẫn màn hiện tại, địa chỉ "?room=", hỏi "Rời phòng?"', A.ev('LV.on') && A.vis('quiz') && A.url() === urlRoom && A.vis('leaveDlg') && /Bấm lần nữa/.test(A.$('#jHome').textContent), [A.ev('LV.on'), A.url(), A.vis('leaveDlg')]);
+    chk('R28: Back trong phòng: không rời, vẫn màn hiện tại, địa chỉ "/p/' + code + '", hỏi "Rời phòng?"', A.ev('LV.on') && A.vis('quiz') && A.url() === urlRoom && urlRoom === '/p/' + code && A.vis('leaveDlg') && /Bấm lần nữa/.test(A.$('#jHome').textContent), [A.ev('LV.on'), A.url(), A.vis('leaveDlg')]);
     A.$('#leaveDlgX').click();
     chk('R28: bấm "Ở lại" thì đóng hộp, vẫn trong phòng', !A.vis('leaveDlg') && A.ev('LV.on'));
     await back(A, 100);
@@ -544,7 +634,7 @@ const LESSONS_CACHE = {};
     A.$('#leaveDlgX').click();
   }
   { // R32: hai tab cùng máy (cùng localStorage, khác sessionStorage)
-    const B = await open('S', { tab: { ls: A.tab.ls, ss: new Map(), jar: {} }, tail: '?room=' + code, wait: 300 });
+    const B = await open('P', { tab: { ls: A.tab.ls, ss: new Map(), jar: {} }, tail: code, wait: 300 });
     await until(() => B.vis('quiz'), 1500);
     chk('R32: tab B tự vào cùng tên, không lỗi trùng tên', B.vis('quiz') && !/đã có bạn khác/.test(B.$('#jMsg').textContent) && B.$('#qno').textContent === 'Câu 4/20', [B.shown(), B.$('#jMsg').textContent]);
     const k = answer(A, true); await until(() => /Đã gửi/.test(A.$('#fbT').textContent)); await sleep(80);
@@ -567,28 +657,28 @@ const LESSONS_CACHE = {};
     chk('R27: tải lại vẫn màn kết quả phòng: tên, điểm, hạng, bảng, câu sai', A.shown().join() === 'result' && A.$('#rName').textContent === nm && A.$('#miss').textContent === miss && A.$('#rRank').textContent === '#1' && !!A.$('#rBoard .me'), [A.shown(), A.$('#jMsg').textContent]);
     chk('R27: không hiện màn nhập tên "Phòng này đã kết thúc.", không nộp bảng tự ôn', !A.vis('join') && ST.lbPost === lb);
     A.$('#home2').click(); await sleep(80);
-    chk('R27: Về trang đầu: "/"', A.shown().join() === 'home' && A.url() === '/');
-    A = await reload(A);
-    chk('R27: tải lại sau đó vẫn trang đầu', A.shown().join() === 'home');
+    chk('R27/T19c: Về trang đầu: thay mục bằng cổng "/", quên phòng (xoá LIVE_KEY)', toGate(A, 'replace') && !A.tab.ls.has('quiz_live_v1'), A.gone);
+    collect(A); A.w.close(); A = await open('G', { tab: A.tab });
+    chk('R27: mở cổng sau đó: không có "Quay lại phòng"', A.url() === '/' && !A.vis('back2room'));
+    collect(A); A.w.close();
     // Back từ kết quả phòng
     const c2 = await mkRoom(17);
-    A.$('#roomin').value = c2; A.$('#roomgo').click(); await until(() => !A.$('#jGo').disabled);
+    A = await viaGate(A.tab, c2); await until(() => !A.$('#jGo').disabled);
     A.$('#jName').value = 'Lan'; A.$('#jGo').click(); await until(() => /Chào Lan/.test(A.$('#jHello').textContent));
     await ctl(c2, 'end'); await until(() => /đã đóng phòng/.test(A.$('#jHello').textContent), 1500);
     chk('R30b: giáo viên đóng phòng khi chưa bắt đầu câu nào: báo "Giáo viên đã đóng phòng", không hiện kết quả 0/20', A.vis('join') && !A.vis('result') && /đã đóng phòng/.test(A.$('#jHello').textContent));
     await back(A, 100);
-    chk('R27: Back ở kết quả phòng: về trang đầu "/"', A.shown().join() === 'home' && A.url() === '/', [A.shown(), A.url()]);
-    A = await reload(A);
-    chk('R27: tải lại sau Back vẫn trang đầu', A.shown().join() === 'home' && A.url() === '/');
+    chk('R27: Back ở màn phòng đã đóng: về cổng (lùi về mục cổng)', toGate(A, 'back') && !A.ev('LV.on'), [A.gone, A.shown()]);
+    collect(A); A.w.close(); A = await open('G', { tab: A.tab });
+    chk('R27: cổng sau Back: không có "Quay lại phòng"', A.url() === '/' && !A.vis('back2room'));
     // R31: mở ?room= của phòng đã kết thúc khi đã quên phòng
     A.w.close();
-    let F = await open('S', { tail: '?room=' + c2, wait: 300 });
+    let F = await open('P', { tail: c2, wait: 300 });
     chk('R31: phòng kết thúc, máy chưa từng vào: báo "đã kết thúc", ẩn ô nhập tên, nút ghi Về trang đầu', /đã kết thúc|đã đóng phòng/.test(F.$('#jWait').textContent) && !F.vis('jForm') && /Về trang đầu/.test(F.$('#jHome').textContent));
     collect(F); F.w.close();
     // R29
     const c3 = await mkRoom(17);
-    A = await open('S', { tab: A.tab, tail: '' });
-    A.$('#roomin').value = c3; A.$('#roomgo').click(); await until(() => !A.$('#jGo').disabled);
+    A = await viaGate(A.tab, c3); await until(() => !A.$('#jGo').disabled);
     A.$('#jName').value = 'Lan'; A.$('#jGo').click(); await until(() => /Chào Lan/.test(A.$('#jHello').textContent));
     await ctl(c3, 'start'); CLK.shift += 3500; await until(() => A.vis('quiz') && !A.ev('S.locked'), 2000);
     answer(A, true); await until(() => /Đã gửi/.test(A.$('#fbT').textContent)); await sleep(80);
@@ -596,11 +686,11 @@ const LESSONS_CACHE = {};
     A.$('#jHome').click();
     chk('R29: bấm Rời phòng lần một chưa rời', A.ev('LV.on'));
     A.$('#jHome').click(); await sleep(100);
-    chk('R29: bấm lần hai: về trang đầu "/"', A.shown().join() === 'home' && A.url() === '/' && !A.ev('LV.on'), [A.shown(), A.url()]);
-    A = await reload(A);
-    chk('R29: tải lại vẫn trang đầu, không tự vào lại', A.shown().join() === 'home' && A.url() === '/');
+    chk('R29/T19b: bấm lần hai: lùi 2 mục về cổng sẵn có (Back sau đó không vào lại phòng), bản lưu left', !A.ev('LV.on') && A.gone.length === 1 && A.gone[0].back === -2 && lsJ(A, 'quiz_live_v1').left === true, A.gone);
+    collect(A); A.w.close(); A = await open('G', { tab: A.tab });
+    chk('R29: cổng sau khi rời: không có "Quay lại phòng", không tự vào lại', A.url() === '/' && !A.vis('back2room') && A.gone.length === 0);
     A.w.close();
-    A = await open('S', { tab: A.tab, tail: '?room=' + c3, wait: 300 });
+    A = await open('P', { tab: A.tab, tail: c3, wait: 300 });
     chk('R29: quét lại QR: màn nhập tên với tên cũ, không tự vào', A.vis('jForm') && A.$('#jName').value === 'Lan' && !A.ev('LV.on'));
     A.$('#jGo').click(); await until(() => A.ev('LV.on'), 1000); await sleep(100);
     const rm3 = await roomOf(c3);
@@ -610,11 +700,11 @@ const LESSONS_CACHE = {};
     await back(A, 100);
     chk('R28: Back lần một: hỏi Rời phòng (hộp xác nhận)', A.ev('LV.on') && A.vis('leaveDlg'));
     await back(A, 150);
-    chk('R28: Back lần hai trong 4 giây: rời phòng, về "/", bản lưu left', !A.ev('LV.on') && A.shown().join() === 'home' && A.url() === '/' && lsJ(A, 'quiz_live_v1').left === true, [A.shown(), A.url()]);
+    chk('R28: Back lần hai trong 4 giây: rời phòng, về cổng (mở thẳng: replace), bản lưu left', !A.ev('LV.on') && toGate(A, 'replace') && lsJ(A, 'quiz_live_v1').left === true, [A.gone, A.shown()]);
     await fwd(A, 300);
     chk('R28: Forward sau khi rời: không tự vào lại phòng', !A.ev('LV.on'), [A.shown(), A.url()]);
     collect(A); A.w.close();
-    A = await open('S', { tab: A.tab, tail: '?room=' + c3, wait: 300 });
+    A = await open('P', { tab: A.tab, tail: c3, wait: 300 });
     A.$('#jGo').click(); await until(() => A.ev('LV.on'), 1000);
     // R30: phòng hết hạn (404) rồi tải lại
     A.ev('liveStop()'); await redis.del('room:' + c3);   // phòng hết hạn trong lúc màn hình tắt
@@ -623,15 +713,16 @@ const LESSONS_CACHE = {};
     const calls = ST.calls.length; await sleep(300);
     chk('R30: không lặp hỏi máy chủ mãi', ST.calls.slice(calls).filter(x => /room/.test(x)).length === 0, ST.calls.slice(calls));
     A.$('#jHome').click(); await sleep(80);
-    chk('R30: bấm về trang đầu: "/"', A.shown().join() === 'home' && A.url() === '/', A.url());
+    chk('R30: bấm về trang đầu: về cổng', toGate(A), A.gone);
+    collect(A); A.w.close();
     // R30 khi đang trong phòng: phòng bị xoá trong lúc hỏi máy chủ
     const c4 = await mkRoom(17);
-    A.$('#roomin').value = c4; A.$('#roomgo').click(); await until(() => !A.$('#jGo').disabled);
+    A = await viaGate(A.tab, c4); await until(() => !A.$('#jGo').disabled);
     A.$('#jName').value = 'Lan'; A.$('#jGo').click(); await until(() => A.ev('LV.on'));
     await redis.del('room:' + c4); await until(() => /Phòng đã đóng/.test(A.$('#jHello').textContent), 1000);
     chk('R30: đang trong phòng thì phòng hết hạn: "Phòng đã đóng", xoá bản lưu', /Phòng đã đóng/.test(A.$('#jHello').textContent) && !A.tab.ls.has('quiz_live_v1'));
     A.$('#jHome').click(); await sleep(80);
-    chk('R30: nút về trang đầu: "/"', A.shown().join() === 'home' && A.url() === '/', [A.shown(), A.url()]);
+    chk('R30: nút về trang đầu: về cổng (lùi về mục cổng)', toGate(A, 'back'), A.gone);
     collect(A); A.w.close();
   }
   { // R40: dữ liệu phòng hỏng hoặc cũ
@@ -644,24 +735,24 @@ const LESSONS_CACHE = {};
     };
     for (const [k, v] of Object.entries(cases)) {
       const tab = newTab(); tab.ls.set('quiz_live_v1', v);
-      const q = await open('S', { tab, tail: '?room=' + c5, wait: 300 });
+      const q = await open('P', { tab, tail: c5, wait: 300 });
       chk('R40: LIVE_KEY ' + k + ': màn nhập tên, không tự vào, không lỗi', q.vis('jForm') && !q.ev('LV.on') && q.errs.length === 0, [q.shown(), q.errs]);
       collect(q); q.w.close();
     }
     // bản lưu cũ hơn 3 giờ (hoặc mã phòng khác) không dùng để khôi phục thứ tự câu hay câu sai
     const tab = newTab();
-    let q = await open('S', { tab, tail: '?room=' + c5, wait: 300 });
+    let q = await open('P', { tab, tail: c5, wait: 300 });
     q.$('#jName').value = 'Lan'; q.$('#jGo').click(); await until(() => q.ev('LV.on'));
     const sv = lsJ(q, 'quiz_live_v1');
     const ident = sv.perm.map(x => x.map((_, i) => i));
     q.w.close();
     tab.ls.set('quiz_live_v1', JSON.stringify(Object.assign({}, sv, { perm: ident, at: sv.at - 3 * 3600 * 1000 - 5000, log: [[0, 0], [1, 0]] })));
-    q = await open('S', { tab, tail: '?room=' + c5, wait: 400 });
+    q = await open('P', { tab, tail: c5, wait: 400 });
     chk('R40: bản lưu cũ hơn 3 giờ: không dùng lại thứ tự đáp án/câu sai cũ', q.ev('LV.on') && JSON.stringify(q.ev('permOf(S.qs)')) !== JSON.stringify(ident) && Object.keys(q.ev('LV.log')).length === 0, [q.ev('LV.on'), Object.keys(q.ev('LV.log'))]);
     q.w.close();
     const sv2 = lsJ(q, 'quiz_live_v1');
     tab.ls.set('quiz_live_v1', JSON.stringify(Object.assign({}, sv2, { code: '9999', perm: ident, log: [[0, 0]] })));
-    q = await open('S', { tab, tail: '?room=' + c5, wait: 400 });
+    q = await open('P', { tab, tail: c5, wait: 400 });
     chk('R40: bản lưu của mã phòng khác: không tự vào, không dùng thứ tự cũ', !q.ev('LV.on') && q.vis('jForm'));
     q.$('#jName').value = 'Lan'; q.$('#jGo').click(); await until(() => q.ev('LV.on') || /trùng|đã có/.test(q.$('#jMsg').textContent));
     chk('R40: vào bằng tay với mã phòng khác: thứ tự đáp án xáo mới', JSON.stringify(q.ev('permOf(S.qs)')) !== JSON.stringify(ident), q.$('#jMsg').textContent);
@@ -681,9 +772,9 @@ const LESSONS_CACHE = {};
     T.$('#rlesson').value = '16'; T.$('#mkroom').click(); await until(() => T.vis('host'));
     const tc = T.$('#hCode').textContent;
     chk('R33: mở phòng: địa chỉ "/giao-vien/#/phong/' + tc + '"', T.url() === '/giao-vien/#/phong/' + tc, T.url());
-    const S1 = await open('S', { tail: '?room=' + tc, wait: 200 }); S1.$('#jName').value = 'Nam'; S1.$('#jGo').click(); await until(() => S1.ev('LV.on'));
+    const S1 = await open('P', { tail: tc, wait: 200 }); S1.$('#jName').value = 'Nam'; S1.$('#jGo').click(); await until(() => S1.ev('LV.on'));
     T = await reload(T, { wait: 300 });
-    chk('R33: tải lại ở màn chờ: vào thẳng màn điều khiển, mã, đường dẫn, danh sách tên', T.vis('host') && T.$('#hCode').textContent === tc && T.vis('hLobby') && /\?room=/.test(T.$('#hLink').textContent) && /Nam/.test(T.$('#hNames').textContent));
+    chk('R33: tải lại ở màn chờ: vào thẳng màn điều khiển, mã, đường dẫn, danh sách tên', T.vis('host') && T.$('#hCode').textContent === tc && T.vis('hLobby') && T.$('#hLink').textContent === 'http://localhost/p/' + tc && /Nam/.test(T.$('#hNames').textContent));
     T.$('#hStart').click(); await until(() => T.vis('hQ'), 1000);
     CLK.shift += 3500 + 5000; await sleep(200);
     const st0 = await roomOf(tc);
@@ -752,12 +843,12 @@ const LESSONS_CACHE = {};
 
   console.log('== Storage bị chặn, file:// ==');
   { // R39
-    let q = await open('S', { block: true });
+    let q = await open('O', { block: true });
     startSelf(q, 16, 'Bi');
-    chk('R39: storage bị chặn: vẫn vào bài', q.vis('quiz') && q.url() === '/#/bai/16');
+    chk('R39: storage bị chặn: vẫn vào bài', q.vis('quiz') && q.url() === '/on-tap#/bai/16');
     goTo(q, 3);
     q = await reload(q, { block: true });
-    chk('R39: tải lại: về trang đầu, không khung làm dở giả, không lỗi', q.shown().join() === 'home' && !q.vis('resume') && q.url() === '/' && q.errs.length === 0, [q.shown(), q.errs]);
+    chk('R39: tải lại: về trang đầu, không khung làm dở giả, không lỗi', q.shown().join() === 'home' && !q.vis('resume') && q.url() === '/on-tap' && q.errs.length === 0, [q.shown(), q.errs]);
     startSelf(q, 16, 'Bi'); goTo(q, 2); await back(q);
     chk('R39: Back khi làm bài: về trang đầu, không khung làm dở giả', q.shown().join() === 'home' && !q.vis('resume'));
     startSelf(q, 16, 'Bi'); goTo(q, 19); answer(q, true); q.$('#next').click(); await sleep(100);
@@ -765,11 +856,11 @@ const LESSONS_CACHE = {};
     q = await reload(q, { block: true });
     chk('R39: tải lại kết quả: về trang đầu', q.shown().join() === 'home');
     const c6 = await mkRoom(17);
-    q.$('#roomin').value = c6; q.$('#roomgo').click(); await until(() => !q.$('#jGo').disabled);
+    q.w.close(); q = await viaGate(q.tab, c6, { block: true }); await until(() => !q.$('#jGo').disabled);
     q.$('#jName').value = 'Bi'; q.$('#jGo').click(); await until(() => q.ev('LV.on'));
     chk('R39: vào phòng thi bình thường', /Chào Bi/.test(q.$('#jHello').textContent));
     q = await reload(q, { block: true, wait: 300 });
-    chk('R39: tải lại trong phòng: màn nhập tên (không khôi phục được), không lỗi', q.vis('jForm') && q.url() === '/?room=' + c6 && q.errs.length === 0, [q.shown(), q.errs]);
+    chk('R39: tải lại trong phòng: màn nhập tên (không khôi phục được), không lỗi', q.vis('jForm') && q.url() === '/p/' + c6 && q.errs.length === 0, [q.shown(), q.errs]);
     collect(q); q.w.close();
   }
   { // R37, R41: file://
@@ -786,16 +877,26 @@ const LESSONS_CACHE = {};
     chk('R37: giáo viên file:// có "#/phong/1234": ngoại tuyến, không lỗi, không mở phòng', t.vis('teacher') && t.vis('offNote') && !t.vis('host') && t.errs.length === 0, t.errs);
     t.w.close();
     const store = { ls: new Map(), ss: new Map() };
-    let s = await fileOpen('index.html', '', store);
-    s.$('#name').value = 'Lan'; s.$('#start').click(); answer(Object.assign(s, { ev: s.ev }), true); s.$('#next').click();
+    let s = await fileOpen('on-tap/index.html', '', store);
+    startSelf(s, 16, 'Lan'); answer(Object.assign(s, { ev: s.ev }), true); s.$('#next').click();
     s.w.history.back(); await sleep(100);
     s.$('#next') && s.$$('#body .opt,#pool .tile').length;
     goTo(s, 19); answer(s, true); s.$('#next').click(); await sleep(100);
     s.$('#home2').click(); await sleep(50);
     chk('R41: học sinh file://: làm bài, Back, kết quả, về trang đầu không lỗi', s.vis('home') && s.errs.length === 0, s.errs);
     s.w.close();
-    s = await fileOpen('index.html', '#/ket-qua', store);
+    s = await fileOpen('on-tap/index.html', '#/ket-qua', store);
     chk('R41: file:// mở "#/ket-qua": không lỗi', s.errs.length === 0 && (s.vis('home') || s.vis('result')), s.errs);
+    s.w.close();
+    for (const tail of ['?room=1234', '#1234']) {   // T35: phòng mở từ file, không có máy chủ
+      s = await fileOpen('p/index.html', tail);
+      chk('T35: file:// p/index.html' + tail + ': "Phòng 1234", báo không kết nối được máy chủ, không lỗi', s.$('#jCode').textContent === '1234' && /Không kết nối được máy chủ/.test(s.$('#jMsg').textContent) && s.errs.length === 0, [s.$('#jMsg').textContent, s.errs]);
+      s.w.close();
+    }
+    s = await fileOpen('index.html', '');
+    const goneF = []; s.w.GO_PAGE = (u, r) => goneF.push(u);
+    s.$('#code').value = '1234'; s.$('#codeGo').click();
+    chk('T35: cổng file://: gõ mã → mở p/index.html?room=1234, không lỗi', goneF.length === 1 && /\/p\/index\.html\?room=1234$/.test(goneF[0]) && s.errs.length === 0, [goneF, s.errs]);
     s.w.close();
   }
 

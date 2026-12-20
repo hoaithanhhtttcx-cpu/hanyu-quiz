@@ -5,10 +5,12 @@
  * Lưu trong Upstash Redis như api/leaderboard.js.
  *
  * File này chỉ có phần của HỌC SINH (không cần đăng nhập):
- *   GET  /api/room?code=1234                                  -> trạng thái công khai (học sinh hỏi mỗi ~1,5 giây; CDN giữ 1 giây)
+ *   GET  /api/room?code=1234                                  -> trạng thái công khai (học sinh hỏi mỗi ~1,5 giây; CDN giữ 1 giây).
+ *                                                                Lúc phòng đang chờ (lobby) kèm names: tên các bạn đã vào (chỉ tên, theo thứ tự vào phòng).
  *   POST /api/room {action:'join', code, name, pid}           -> {me, room}; me.ans = {qi, ok, pts, bonus} nếu đã trả lời câu đang làm
  *                                                                (tải lại trang, hoặc trả lời ở tab khác). Chỉ có trong join, không có trong GET (GET bị CDN giữ chung).
  *   POST /api/room {action:'answer', code, name, pid, qi, ok} -> {pts, bonus, score, streak}
+ *   POST /api/room {action:'rename', code, name, pid, newName} -> {me:{name}, room}; chỉ khi phòng đang chờ, tên mới trùng người khác thì 409 name-taken
  * Mở, điều khiển, đóng phòng nằm ở api/admin.js (cần đăng nhập), dùng chung các hàm trong store() bên dưới.
  *
  * Trạng thái phòng: lobby (chờ) -> question (câu qi, bắt đầu lúc qStart, hết giờ lúc qEnd) -> reveal (hiện đáp án)
@@ -16,7 +18,7 @@
  * Thời gian trả lời đo bằng đồng hồ máy chủ, tính từ qStart.
  *
  * Dữ liệu: "room:<mã>" (JSON trạng thái, có owner = tài khoản giáo viên đã mở phòng),
- * "room:<mã>:p" (hash người chơi, trường là tên viết thường),
+ * "room:<mã>:p" (hash người chơi, trường là tên viết thường; giá trị có t = lúc vào phòng),
  * "room:<mã>:a<qi>" (hash ai đã trả lời câu qi, để mỗi người chỉ trả lời một lần; giá trị {ok, pts, bonus},
  * bản cũ là "1"). Hết hạn sau 6 giờ.
  * Hash "live" (trường là mã phòng, giá trị {lesson, exp, owner}): các phòng đang mở, để liệt kê phòng của từng
@@ -62,6 +64,12 @@ function ranking(h) {
   return Object.values(h || {}).map(parseJSON).filter(Boolean)
     .map(p => ({ name: clean(p.name), score: p.score || 0, correct: p.correct || 0, time: p.time || 0 }))
     .sort((a, b) => b.score - a.score || a.time - b.time || a.name.localeCompare(b.name));
+}
+/* Tên các bạn trong phòng chờ, theo thứ tự vào phòng (không có pid, điểm). */
+function lobbyNames(h) {
+  return Object.values(h || {}).map(parseJSON).filter(Boolean)
+    .sort((a, b) => (a.t || 0) - (b.t || 0) || clean(a.name).localeCompare(clean(b.name)))
+    .map(p => clean(p.name)).filter(Boolean).slice(0, MAX_PLAYERS);
 }
 function pub(room, now) {
   const live = room.state === 'question' || room.state === 'reveal';
@@ -132,6 +140,13 @@ function store(redis) {
   return { load, save, openRooms, create, control, hostView, count };
 }
 
+/* Trạng thái gửi về sau join/rename (không qua CDN): lúc chờ thì kèm danh sách tên. */
+async function lobbyPub(redis, room, now) {
+  const out = pub(room, now);
+  if (room.state === 'lobby') { out.names = lobbyNames(await redis.hgetall(pk(room.code))); out.count = out.names.length; }
+  return out;
+}
+
 function makeHandler(getRedis, clock) {
   const nowMs = clock || Date.now;
   return async function handler(req, res) {
@@ -149,6 +164,9 @@ function makeHandler(getRedis, clock) {
         if (room.state === 'reveal' || room.state === 'end') {
           out.ranking = ranking(await redis.hgetall(pk(code))).slice(0, MAX_PLAYERS);
           out.count = out.ranking.length;
+        } else if (room.state === 'lobby') {
+          out.names = lobbyNames(await redis.hgetall(pk(code)));
+          out.count = out.names.length;
         } else out.count = await st.count(code);
         return res.status(200).json(out);
       }
@@ -172,7 +190,7 @@ function makeHandler(getRedis, clock) {
         if (me && me.pid !== b.pid) return res.status(409).json({ ok: false, error: 'name-taken' });
         if (!me) {
           if ((await st.count(code)) >= MAX_PLAYERS) return res.status(409).json({ ok: false, error: 'full' });
-          me = { name, pid: b.pid, score: 0, correct: 0, streak: 0, best: 0, time: 0, lq: -1 };
+          me = { name, pid: b.pid, score: 0, correct: 0, streak: 0, best: 0, time: 0, lq: -1, t: now };
           await redis.hset(pk(code), { [field]: JSON.stringify(me) });
           await redis.expire(pk(code), TTL);
         }
@@ -182,7 +200,29 @@ function makeHandler(getRedis, clock) {
           if (x && typeof x === 'object') out.ans = { qi: room.qi, ok: x.ok === true, pts: Number(x.pts) || 0, bonus: Number(x.bonus) || 0 };
           else if (a != null) out.ans = { qi: room.qi, answered: true };   // bản cũ chỉ lưu "1"
         }
-        return res.status(200).json({ ok: true, me: out, room: pub(room, now) });
+        return res.status(200).json({ ok: true, me: out, room: await lobbyPub(redis, room, now) });
+      }
+
+      /* Đổi tên trong phòng chờ: chuyển bản ghi sang trường tên mới (cùng pid), xoá trường cũ. */
+      if (b.action === 'rename') {
+        const name = clean(b.newName), old = clean(b.name).toLowerCase();
+        if (!okPid(b.pid)) return res.status(400).json({ ok: false, error: 'pid' });
+        if (!name) return res.status(400).json({ ok: false, error: 'name' });
+        if (room.state !== 'lobby') return res.status(409).json({ ok: false, error: 'state' });
+        const me = parseJSON(await redis.hget(pk(code), old));
+        if (!me || me.pid !== b.pid) return res.status(403).json({ ok: false, error: 'player' });
+        const field = name.toLowerCase();
+        me.name = name;
+        if (field === old) await redis.hset(pk(code), { [field]: JSON.stringify(me) });   // chỉ đổi hoa/thường
+        else {
+          if (!(await redis.hsetnx(pk(code), field, JSON.stringify(me)))) {
+            const other = parseJSON(await redis.hget(pk(code), field));
+            if (!other || other.pid !== b.pid) return res.status(409).json({ ok: false, error: 'name-taken' });
+            await redis.hset(pk(code), { [field]: JSON.stringify(me) });
+          }
+          await redis.hdel(pk(code), old);
+        }
+        return res.status(200).json({ ok: true, me: { name }, room: await lobbyPub(redis, room, now) });
       }
 
       if (b.action === 'answer') {
@@ -223,3 +263,4 @@ module.exports.store = store;
 module.exports.getCode = getCode;
 module.exports.realRedis = realRedis;
 module.exports.LEAD = LEAD;
+module.exports.MAX_PLAYERS = MAX_PLAYERS;

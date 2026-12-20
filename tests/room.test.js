@@ -2,7 +2,7 @@
 /* Test API phòng thi trực tiếp (api/room.js) bằng Redis giả và đồng hồ giả. */
 const assert = require('assert');
 const fakeRedis = require('./fake-redis');
-const { makeHandler, store, LEAD } = require('../api/room');
+const { makeHandler, store, LEAD, MAX_PLAYERS } = require('../api/room');
 
 function call(handler, { method = 'GET', url = '/api/room', headers = {}, body } = {}) {
   return new Promise(resolve => {
@@ -48,6 +48,40 @@ function call(handler, { method = 'GET', url = '/api/room', headers = {}, body }
   x = await get(code); assert.strictEqual(x.body.count, 2);
   x = await hostView(); assert.deepStrictEqual(x.players.map(p => p.name).sort(), ['Lan', 'Minh']);
 
+  // Phòng chờ: GET công khai có danh sách tên (theo thứ tự vào), không có dữ liệu riêng
+  now += 10; x = await post({ action: 'join', code, name: 'Hoa', pid: 'pid-hoa-1' }); assert.deepStrictEqual(x.body.room.names, ['Lan', 'Minh', 'Hoa'], 'join trả luôn danh sách tên');
+  x = await get(code);
+  assert.deepStrictEqual(x.body.names, ['Lan', 'Minh', 'Hoa'], 'lobby: names theo thứ tự vào phòng'); assert.strictEqual(x.body.count, 3);
+  assert.ok(/s-maxage=1/.test(x.headers['cache-control']));
+  for (const k of ['pid', 'score', 'streak', 'ans', 'owner', 'limits', 'ranking']) assert.ok(!JSON.stringify(x.body).includes('"' + k + '"'), 'GET lobby không có ' + k);
+  assert.ok(!JSON.stringify(x.body).includes('pid-'), 'GET lobby không lộ pid');
+
+  // Đổi tên trong phòng chờ
+  const ren = (name, pid, newName) => post({ action: 'rename', code, name, pid, newName });
+  x = await ren('Lan', 'pid-lan-1', 'Lan 12A'); assert.strictEqual(x.code, 200); assert.deepStrictEqual(x.body.me, { name: 'Lan 12A' });
+  assert.ok(x.body.room.names.includes('Lan 12A') && !x.body.room.names.includes('Lan'), 'rename trả danh sách tên mới');
+  let ph = await r.hgetall('room:' + code + ':p');
+  assert.ok(!('lan' in ph) && ph['lan 12a'].pid === 'pid-lan-1', 'hash: xoá trường cũ, trường mới cùng pid'); assert.strictEqual(Object.keys(ph).length, 3, 'số người không đổi');
+  x = await get(code); assert.deepStrictEqual(x.body.names, ['Lan 12A', 'Minh', 'Hoa'], 'GET có tên mới, giữ thứ tự vào phòng');
+  x = await hostView(); assert.deepStrictEqual(x.players.map(p => p.name).sort(), ['Hoa', 'Lan 12A', 'Minh'], 'giáo viên thấy tên mới');
+  x = await ren('Lan 12A', 'pid-sai-99', 'Lan B'); assert.strictEqual(x.code, 403, 'pid sai');
+  x = await ren('Lan', 'pid-lan-1', 'Lan C'); assert.strictEqual(x.code, 403, 'tên cũ không còn');
+  x = await ren('Lan 12A', 'pid-lan-1', 'minh'); assert.strictEqual(x.code, 409); assert.strictEqual(x.body.error, 'name-taken', 'trùng tên (không phân biệt hoa thường)');
+  ph = await r.hgetall('room:' + code + ':p'); assert.strictEqual(ph.minh.pid, 'pid-minh-1', 'trùng tên: bản ghi người kia không đổi'); assert.ok(ph['lan 12a'], 'trùng tên: giữ tên cũ');
+  x = await ren('Lan 12A', 'pid-lan-1', ''); assert.strictEqual(x.code, 400); assert.strictEqual(x.body.error, 'name');
+  x = await ren('Lan 12A', 'pid-lan-1', '<>|'); assert.strictEqual(x.code, 400); assert.strictEqual(x.body.error, 'name');
+  x = await ren('Lan 12A', 'pid-lan-1', 'LAN 12A'); assert.strictEqual(x.code, 200, 'đổi hoa thường của chính mình'); assert.strictEqual(x.body.me.name, 'LAN 12A');
+  ph = await r.hgetall('room:' + code + ':p'); assert.strictEqual(ph['lan 12a'].name, 'LAN 12A'); assert.strictEqual(Object.keys(ph).length, 3);
+  x = await ren('LAN 12A', 'pid-lan-1', 'Lan 12A'); assert.strictEqual(x.code, 200);
+  x = await post({ action: 'rename', code: '0000', name: 'Lan 12A', pid: 'pid-lan-1', newName: 'X' }); assert.strictEqual(x.code, 404, 'không có phòng');
+  x = await call(h, { method: 'POST', body: '{hỏng' }); assert.strictEqual(x.code, 400, 'body hỏng');
+  x = await post({ action: 'join', code, name: 'Lan 12A', pid: 'pid-lan-1' }); assert.strictEqual(x.code, 200, 'sau đổi tên: join tên mới + pid cũ được');
+  x = await post({ action: 'join', code, name: 'Lan', pid: 'pid-lan-new' }); assert.strictEqual(x.code, 200, 'tên cũ đã trống, người khác dùng được');
+  x = await ren('Lan', 'pid-lan-new', 'Bé Lan'); assert.strictEqual(x.code, 200);
+  x = await post({ action: 'join', code, name: 'Lan', pid: 'pid-lan-1' }); assert.strictEqual(x.code, 200);   // trả lại tên Lan cho test bên dưới
+  await r.hdel('room:' + code + ':p', 'lan 12a', 'bé lan', 'hoa');
+  x = await get(code); assert.deepStrictEqual(x.body.names.slice().sort(), ['Lan', 'Minh']);
+
   // Chưa bắt đầu thì chưa trả lời được; học sinh không điều khiển được phòng
   x = await post({ action: 'answer', code, name: 'Lan', pid: 'pid-lan-1', qi: 0, ok: true }); assert.strictEqual(x.code, 409);
   x = await post({ action: 'start', code }); assert.strictEqual(x.code, 400, 'học sinh không điều khiển được phòng qua api/room');
@@ -55,7 +89,9 @@ function call(handler, { method = 'GET', url = '/api/room', headers = {}, body }
   // Giáo viên bắt đầu: câu 0 bắt đầu sau LEAD ms
   assert.strictEqual(await host('start'), null);
   x = await get(code); assert.strictEqual(x.body.state, 'question'); assert.strictEqual(x.body.qi, 0);
+  assert.ok(!('names' in x.body), 'đang làm câu: không trả danh sách tên'); assert.strictEqual(x.body.count, 2);
   assert.strictEqual(x.body.qStart, now + LEAD); assert.strictEqual(x.body.qEnd, now + LEAD + 20000);
+  x = await post({ action: 'rename', code, name: 'Lan', pid: 'pid-lan-1', newName: 'Lan B' }); assert.strictEqual(x.code, 409); assert.strictEqual(x.body.error, 'state', 'đã bắt đầu thì không đổi tên');
   assert.strictEqual(await host('start'), 'state', 'bấm Bắt đầu hai lần không sao');
 
   now += LEAD + 2000;   // Lan trả lời đúng sau 2 giây
@@ -111,10 +147,18 @@ function call(handler, { method = 'GET', url = '/api/room', headers = {}, body }
   x = await get(code); assert.strictEqual(x.body.state, 'end');
   x = await get(code); assert.strictEqual(x.body.state, 'end'); assert.strictEqual(x.body.ranking[0].name, 'Lan'); assert.strictEqual(x.body.ranking[0].correct, 2);
   x = await post({ action: 'join', code, name: 'Muộn', pid: 'pid-muon-1' }); assert.strictEqual(x.code, 409, 'phòng đã kết thúc thì không vào được');
+  x = await get(code); assert.ok(!('names' in x.body) && Array.isArray(x.body.ranking), 'kết thúc: bảng xếp hạng như cũ, không có names');
+  x = await post({ action: 'rename', code, name: 'Lan', pid: 'pid-lan-1', newName: 'Lan B' }); assert.strictEqual(x.code, 409, 'phòng kết thúc thì không đổi tên');
+
 
   // Hash "live": phòng đã kết thúc không còn khoá bài; openRooms dọn mục cũ
   assert.deepStrictEqual(await st.openRooms(now), []);
   assert.deepStrictEqual(await r.hgetall('live'), {}, 'phòng đã kết thúc không còn trong danh sách phòng đang mở');
+
+  // Phòng đông: tối đa MAX_PLAYERS người, names không vượt quá
+  const big = (await st.create(16, limits, 'gv', now)).room.code;
+  for (let i = 0; i < MAX_PLAYERS + 50; i++) await post({ action: 'join', code: big, name: 'Ban so ' + i, pid: 'pid-big-' + i });
+  x = await get(big); assert.strictEqual(x.body.names.length, MAX_PLAYERS); assert.strictEqual(x.body.count, MAX_PLAYERS); assert.strictEqual(x.body.names[0], 'Ban so 0');
 
   x = await call(h, { method: 'PUT' }); assert.strictEqual(x.code, 405);
   x = await post({ action: 'xyz', code }); assert.strictEqual(x.code, 400);
@@ -122,4 +166,4 @@ function call(handler, { method = 'GET', url = '/api/room', headers = {}, body }
   x = await call(broken, { url: '/api/room?code=1234' }); assert.strictEqual(x.code, 500);
 
   console.log('Phòng thi: tất cả bài test đạt');
-})().catch(e => { console.error('Phòng thi FAIL:', e.message); process.exit(1); });
+})().catch(e => { console.error('Phòng thi FAIL:', e.message, (e.stack.match(/room.test.js:\d+/)||[])[0]); process.exit(1); });

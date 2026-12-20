@@ -40,6 +40,10 @@ function checkLesson(L, lesson) {
   const W = (i, m) => warns.push((i == null ? '' : 'câu ' + (i + 1) + ': ') + m);
   if (!lesson || typeof lesson !== 'object') { E(null, 'LESSONS[' + L + '] không tồn tại'); return { errs, warns, counts: {} }; }
   if (!lesson.title) E(null, 'thiếu title');
+  if (lesson.tips !== undefined) {   // mẩu "Khởi động" ở phòng chờ (tuỳ chọn)
+    if (!Array.isArray(lesson.tips) || lesson.tips.some(t => typeof t !== 'string' || !t.trim())) E(null, 'tips phải là mảng chuỗi không rỗng');
+    else lesson.tips.forEach((t, k) => { if (t.length > 140) W(null, 'tips ' + (k + 1) + ' dài ' + t.length + ' ký tự (nên ngắn cho điện thoại)'); });
+  }
   const qs = Array.isArray(lesson.qs) ? lesson.qs : [];
   if (!qs.length) E(null, 'không có câu hỏi');
   else if (qs.length !== 20) W(null, 'có ' + qs.length + ' câu (khuôn chuẩn là 20)');
@@ -83,13 +87,17 @@ function checkLesson(L, lesson) {
 /* Các chỗ đang ghi cứng danh sách bài: phải khớp với các file lesson*.js. */
 function checkWiring(lessonNums) {
   const errs = [];
-  const html = read('index.html'), gv = read('giao-vien/index.html'), lb = read('js/leaderboard.js'), sm = read('tests/smoke.js');
-  const nums = (re, src = html) => [...new Set([...src.matchAll(re)].map(m => +m[1]))];
+  const gate = read('index.html'), room = read('p/index.html'), ontap = read('on-tap/index.html'), gv = read('giao-vien/index.html');
+  const lb = read('js/leaderboard.js'), sm = read('tests/smoke.js');
+  const nums = (re, src) => [...new Set([...src.matchAll(re)].map(m => +m[1]))];
   const listIn = (src, re) => { const m = src.match(re); return m ? m[1].split(',').map(x => parseInt(x, 10)).filter(Number.isFinite) : null; };
+  const SCRIPT = /js\/data\/lesson(\d+)\.js/g;
+  /* Mọi trang cần dữ liệu bài phải nạp đủ các bài: phòng thi (p/), ôn tập (on-tap/), giáo viên (giao-vien/). */
   const places = {
-    'index.html <script src="js/data/lessonN.js">': nums(/js\/data\/lesson(\d+)\.js/g),
-    'index.html nút chọn bài data-l': nums(/data-l="(\d+)"/g),
-    'giao-vien/index.html <script src="../js/data/lessonN.js">': nums(/js\/data\/lesson(\d+)\.js/g, gv),
+    'p/index.html <script src="../js/data/lessonN.js">': nums(SCRIPT, room),
+    'on-tap/index.html <script src="../js/data/lessonN.js">': nums(SCRIPT, ontap),
+    'on-tap/index.html nút chọn bài data-l': nums(/data-l="(\d+)"/g, ontap),
+    'giao-vien/index.html <script src="../js/data/lessonN.js">': nums(SCRIPT, gv),
     'js/leaderboard.js DBROWS': (lb.match(/DBROWS=\{([^}]*)\}/) || [, ''])[1].split(',').map(x => parseInt(x, 10)).filter(Number.isFinite),
     'js/leaderboard.js initDB [..].forEach': listIn(lb, /\[([\d,\s]+)\]\.forEach/),
     'tests/smoke.js for (const L of [..])': listIn(sm, /for \(const L of \[([\d,\s]+)\]\)/)
@@ -99,6 +107,12 @@ function checkWiring(lessonNums) {
     const g = (got || []).slice().sort((a, b) => a - b).join(',');
     if (g !== want) errs.push(where + ': đang có [' + g + '], cần [' + want + ']');
   }
+  /* Cổng (index.html) không cần dữ liệu bài; nếu sau này nạp thì phải nạp đủ. */
+  const g = nums(SCRIPT, gate);
+  if (g.length && g.slice().sort((a, b) => a - b).join(',') !== want) errs.push('index.html (cổng) nạp một phần bài [' + g.join(',') + ']: nạp đủ [' + want + '] hoặc không nạp bài nào');
+  let vj = null; try { vj = JSON.parse(read('vercel.json')); } catch (e) {}
+  if (!vj || !Array.isArray(vj.rewrites) || !vj.rewrites.some(r => /^\/p\/:/.test(r.source) && r.destination === '/p/index.html'))
+    errs.push('vercel.json: thiếu rewrite "/p/:code" → "/p/index.html" (địa chỉ phòng /p/1234)');
   const api = read('api/leaderboard.js');
   const lo = +(api.match(/MIN_LESSON\s*=\s*(\d+)/) || [])[1], hi = +(api.match(/MAX_LESSON\s*=\s*(\d+)/) || [])[1];
   lessonNums.forEach(L => { if (!(L >= lo && L <= hi)) errs.push('api/leaderboard.js: bài ' + L + ' ngoài khoảng MIN_LESSON..MAX_LESSON (' + lo + '..' + hi + ')'); });

@@ -1,5 +1,5 @@
 "use strict";
-/* Trang giáo viên (giao-vien/): đăng nhập, phiên đăng nhập, khoá tự ôn, tài khoản, gắn sự kiện và khởi động.
+/* Trang giáo viên (giao-vien/): đăng nhập, phiên đăng nhập, mở cho ôn tập, tài khoản, gắn sự kiện và khởi động.
    Phiên đăng nhập là cookie HttpOnly do /api/admin đặt; trang không đọc được cookie, chỉ hỏi máy chủ ?a=me.
    Không có máy chủ (mở file trên máy) thì chạy chế độ ngoại tuyến: chỉ mã QR, bảng trên máy này và nhập mã kết quả. */
 const ME={user:null,offline:false};
@@ -83,7 +83,7 @@ function dashCommon(){
   if(boardMode==='api')pollAPI(tLesson).catch(()=>{});
 }
 
-/* ---------- Khoá tự ôn ---------- */
+/* ---------- Mở cho ôn tập (khoá trang on-tap/) ---------- */
 const TG={open:[],live:[]};
 async function gateLoadT(){
   try{const r=await fetch(API+'practice',{cache:'no-store'});const j=await r.json();if(j&&j.ok){TG.open=j.open.map(Number);TG.live=(j.live||[]).map(Number);}}catch(e){}
@@ -92,8 +92,8 @@ async function gateLoadT(){
 function gateTeacherRender(){
   $('#gateRows').replaceChildren(...Object.keys(LESSONS).map(Number).sort((a,b)=>a-b).map(L=>{
     const open=TG.open.includes(L),live=TG.live.includes(L),d=el('div','grow'),t=el('div');
-    t.append(el('b','',LESSONS[L].title),el('div','note',live?(open?'Đang thi trên lớp: tạm khoá, tự mở lại khi phòng kết thúc':'Đang thi trên lớp · đang khoá'):open?'Đang mở cho học sinh tự ôn':'Đang khoá'));
-    const b=el('button','btn small'+(open?' ghost':''),open?'Khoá lại':'Mở cho tự ôn');
+    t.append(el('b','',LESSONS[L].title),el('div','note',live?(open?'Đang thi trên lớp: tạm khoá, tự mở lại khi phòng kết thúc':'Đang thi trên lớp · đang khoá'):open?'Đang mở cho ôn tập':'Đang khoá'));
+    const b=el('button','btn small'+(open?' ghost':''),open?'Khoá lại':'Mở cho ôn tập');
     b.dataset.gl=L;b.onclick=()=>gateToggle(L,!open,b);
     d.append(t,b);return d;
   }));
@@ -103,7 +103,7 @@ async function gateToggle(L,open,btn){
   btn.disabled=true;msg.textContent='Đang lưu…';
   const r=await adminApi('POST',null,{action:'practice',lesson:L,open});
   btn.disabled=false;
-  if(r.ok){TG.open=r.body.open;TG.live=r.body.live;msg.textContent=(open?'Đã mở ':'Đã khoá ')+LESSONS[L].title+'. Máy học sinh cập nhật sau khoảng 15 giây.';}
+  if(r.ok){TG.open=r.body.open;TG.live=r.body.live;msg.textContent=(open?'Đã mở cho ôn tập ':'Đã khoá ')+LESSONS[L].title+'. Máy học sinh cập nhật sau khoảng 15 giây.';}
   else msg.textContent=r.status===401?'':r.status===0?'Không kết nối được máy chủ.':'Không lưu được (mã '+r.status+').';
   gateTeacherRender();
 }

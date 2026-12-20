@@ -1,6 +1,14 @@
 "use strict";
 /* Bài 16 · 存现句 + 越来越 / 越……越……  (20 câu: 6 trắc nghiệm, 5 sắp xếp, 5 sửa câu sai, 4 điền từ) */
-LESSONS[16]={title:'Bài 16 · 存现句',qs:mix([
+/* tips: mẩu kiến thức ngắn xoay vòng ở phòng chờ ("Khởi động"), không chép đáp án của câu hỏi. Chưa được giáo viên duyệt. */
+LESSONS[16]={title:'Bài 16 · 存现句',tips:[
+ 'Câu tồn hiện mở đầu bằng nơi chốn: nơi chốn + động từ + 着/了/bổ ngữ + người/vật. VD: 门口站着两个人。',
+ 'Ba nghĩa của câu tồn hiện: tồn tại (…着), xuất hiện (…来了, …过来), biến mất (…走了, …丢了).',
+ 'Người/vật đứng sau động từ là thông tin mới, thường có số lượng: 一个人, 几本书.',
+ 'Xuất hiện hay dùng bổ ngữ xu hướng: 走过来, 跑进来. VD: 对面走过来一个人。',
+ '越来越 + tính từ: ngày càng… (thay đổi theo thời gian). VD: 天气越来越冷了。',
+ '越 A 越 B: càng A càng B (B thay đổi theo A). VD: 他越跑越快。'
+],qs:mix([
  [
   mc('Câu tồn hiện (存现句) nào viết ĐÚNG?',['楼下上来了一个人。','楼下上来了王老师。','一个人楼下上来了。','上来楼下一个人了。'],0,'Cấu trúc: từ chỉ nơi chốn + động từ + 着/了/bổ ngữ + danh từ. Tân ngữ là người/vật chưa xác định (一个人), không dùng tên riêng như 王老师.'),
   mc('Trong câu 墙上挂着一张地图, “墙上” giữ vai trò gì?',['Từ chỉ nơi chốn (处所词) mở đầu câu','Chủ ngữ chỉ người','Tân ngữ của động từ','Trạng ngữ chỉ thời gian'],0,'Câu tồn hiện mở đầu bằng từ chỉ nơi chốn, sau đó là động từ + 着 + sự vật.'),

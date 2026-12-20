@@ -1,6 +1,6 @@
 "use strict";
 /* Luồng làm bài: trạng thái, bốc câu, đồng hồ, chấm điểm, thưởng tốc độ và chuỗi đúng. */
-const S={live:false,lesson:16,name:'',qs:[],i:0,score:0,correct:0,totalMs:0,log:[],streak:0,bestStreak:0,locked:false,picked:[],limit:20,t0:0,qAt:0,done:null,pickK:-1,timer:null};
+const S={live:false,lesson:16,mode:'full',idx:null,name:'',qs:[],i:0,score:0,correct:0,totalMs:0,log:[],streak:0,bestStreak:0,locked:false,picked:[],limit:20,t0:0,qAt:0,done:null,pickK:-1,timer:null};
 /* j: chỉ số gốc của đáp án/mảnh ghép, để lưu thứ tự đã xáo (js/router.js permOf/applyPerm). */
 function prep(q){
   if(q.t==='mc')return{...q,opts:shuffle(q.o.map((t,i)=>({t,ok:i===q.a,j:i})))};
@@ -8,22 +8,42 @@ function prep(q){
   do{s=shuffle(tiles);n++;}while(s.map(x=>x.t).join('')===q.w.join('')&&n<20);
   return{...q,tiles:s};
 }
-function startQuiz(){
-  if(gateState(S.lesson)!=='open'){gateRetry();return;}   // bài đang khoá (xem js/practice.js)
+/* mode: 'full' cả bài (nộp bảng xếp hạng) | 'wrong' chỉ ôn các câu sai lần trước (S.idx: chỉ số gốc, không nộp). */
+function startQuiz(mode){
+  mode=mode==='wrong'||mode==='full'?mode:S.mode||'full';
+  if(gateState(S.lesson)!=='open'){gateRetry(mode);return;}   // bài đang khoá (xem js/practice.js)
   const name=cleanName($('#name').value);
-  if(!name){$('#name').focus();return;}
-  S.name=name;S.qs=LESSONS[S.lesson].qs.map(prep);
+  if(!name){$('#name').focus();const m=$('#startMsg');if(m)m.textContent='Nhập tên của bạn trước khi bắt đầu.';return;}
+  const all=LESSONS[S.lesson].qs,idx=mode==='wrong'?wrongGet()[S.lesson]:null;
+  S.mode=idx?'wrong':'full';S.idx=idx||null;
+  S.name=name;nameSet(name);S.qs=(idx?idx.map(i=>all[i]):all).map(prep);
   S.i=0;S.score=0;S.correct=0;S.totalMs=0;S.log=[];S.streak=0;S.bestStreak=0;S.done=null;S.live=false;
   show('quiz');showQ();draftSave();
-  /* Từ kết quả/bài đang làm (Làm lại) thì thay mục lịch sử, từ trang đầu thì thêm mục: Back luôn về trang đầu. */
+  /* Từ kết quả/bài đang làm (Làm lại) thì thay mục lịch sử, từ danh sách thì thêm mục: Back luôn về danh sách. */
   const st=hstate(),u='#/bai/'+S.lesson;
   if(st.s==='quiz'||st.s==='result')nav(u,{replace:true,state:{s:'quiz',back:st.back}});else nav(u,{state:{s:'quiz',back:1}});
 }
+/* ---------- Câu sai lần làm gần nhất của mỗi bài (localStorage, chỉ số gốc), cho chế độ "Chỉ ôn câu sai" ---------- */
+const WRONG_KEY='quiz_wrong_v1';
+function wrongGet(){
+  const w=lsGet(WRONG_KEY),out={};
+  if(w&&typeof w==='object'&&!Array.isArray(w))for(const L in w){
+    const qs=LESSONS[L]&&LESSONS[L].qs,a=w[L];
+    const v=qs&&Array.isArray(a)?a.filter((i,k)=>Number.isInteger(i)&&qs[i]&&a.indexOf(i)===k):[];
+    if(v.length)out[L]=v;
+  }
+  return out;
+}
+function wrongSet(L,a){const w=wrongGet();w[L]=a;if(!a.length)w[L]=undefined;lsSet(WRONG_KEY,w);}
+/* Điền tên và đánh dấu bài đang chọn ở danh sách (trang ôn tập; trang khác không có các phần tử này). */
+function pickUI(name){
+  const n=$('#name');if(n&&name)n.value=name;
+  $$('[data-l]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.l===S.lesson)));
+}
 /* ---------- Bài làm dở trong sessionStorage (riêng tab, đóng tab là mất) ---------- */
-const DRAFT_KEY='quiz_self_v1';
 function draftSave(){
   if(S.live)return;
-  ssSet(DRAFT_KEY,{v:SAVE_V,at:Date.now(),lesson:S.lesson,name:S.name,perm:permOf(S.qs),i:S.i,score:S.score,correct:S.correct,
+  ssSet(DRAFT_KEY,{v:SAVE_V,at:Date.now(),lesson:S.lesson,mode:S.mode,idx:S.idx,name:S.name,perm:permOf(S.qs),i:S.i,score:S.score,correct:S.correct,
     totalMs:S.totalMs,streak:S.streak,bestStreak:S.bestStreak,log:S.log.map(x=>[x.i,x.ok?1:0,x.pts]),qAt:S.qAt,done:S.done});
 }
 const draftClear=()=>ssSet(DRAFT_KEY,null);
@@ -31,7 +51,7 @@ const num=x=>typeof x==='number'&&isFinite(x)&&x>=0;
 /* Đọc và kiểm tra bản lưu; hỏng, cũ hoặc không khớp bài hiện có thì xoá và trả null. */
 function draftLoad(){
   const d=ssGet(DRAFT_KEY);if(d==null)return null;
-  const qs=fresh(d)&&LESSONS[d.lesson]?applyPerm(d.lesson,d.perm):null;
+  const qs=fresh(d)&&LESSONS[d.lesson]?applyPerm(d.lesson,d.perm,d.mode==='wrong'?d.idx:null):null;
   const ok=qs&&Number.isInteger(d.i)&&d.i>=0&&d.i<qs.length&&cleanName(d.name)&&['score','correct','totalMs','streak','bestStreak','qAt'].every(k=>num(d[k]))
     &&Array.isArray(d.log)&&d.log.every(x=>Array.isArray(x)&&Number.isInteger(x[0])&&x[0]>=0&&x[0]<qs.length)
     &&(d.done==null||typeof d.done==='object');
@@ -41,10 +61,10 @@ function draftLoad(){
 /* Làm tiếp bài dở: cùng thứ tự đáp án, cùng điểm; đồng hồ tính theo giờ thật (Date.now) nên vẫn chạy trong lúc tải lại. */
 function resumeQuiz(d){
   stopTimer();S.live=false;
-  Object.assign(S,{lesson:d.lesson,name:cleanName(d.name),qs:d.qs,i:d.i,score:d.score,correct:d.correct,totalMs:d.totalMs,
+  Object.assign(S,{lesson:d.lesson,mode:d.mode==='wrong'?'wrong':'full',idx:d.mode==='wrong'?d.idx:null,name:cleanName(d.name),qs:d.qs,i:d.i,score:d.score,correct:d.correct,totalMs:d.totalMs,
     streak:d.streak,bestStreak:d.bestStreak,qAt:d.qAt,done:d.done||null,pickK:d.done&&Number.isInteger(d.done.k)?d.done.k:-1});
   S.log=d.log.map(x=>({q:S.qs[x[0]],ok:!!x[1],pts:+x[2]||0,i:x[0]}));
-  $('#name').value=S.name;$$('[data-l]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.l===S.lesson)));
+  pickUI(S.name);
   show('quiz');showQ(true);
   if(S.done){S.locked=true;stopTimer();renderFeedback();return;}   // đang xem đáp án: hiện lại đúng đáp án đó, không chấm lại
   if(Date.now()-S.qAt>=S.limit*1000)finish(false,true);           // hết giờ trong lúc tải lại: chấm hết giờ, lưu rồi mới vẽ

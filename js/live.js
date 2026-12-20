@@ -1,15 +1,13 @@
 "use strict";
 /* Phòng thi trực tiếp (giống Kahoot), phần của HỌC SINH, cần API /api/room trên Vercel.
-   Học sinh: quét QR (?room=1234) hoặc nhập mã -> nhập tên -> chờ -> làm từng câu cùng cả lớp.
-   Phần giáo viên (mở phòng, điều khiển) ở js/host.js, trên trang giao-vien/.
+   Học sinh: quét QR (/p/1234) hoặc gõ mã ở cổng -> nhập tên -> phòng chờ (tên các bạn, khởi động, đổi tên)
+   -> làm từng câu cùng cả lớp. Trang p/ (js/room.js gắn sự kiện). Phần giáo viên ở js/host.js, trên trang giao-vien/.
    Máy học sinh hỏi trạng thái phòng mỗi ~1,5 giây; mỗi câu có 3 giây chuẩn bị để cả lớp bắt đầu cùng lúc.
+   Trong phòng: giữ màn hình sáng (Wake Lock, nếu có), lỗi mạng liên tiếp thì hiện "Mất kết nối, đang thử lại…".
    Bản lưu LIVE_KEY (localStorage, dùng chung các tab): {code, name, pid, left?} để tải lại tự vào lại phòng;
    thêm {v, at, perm (thứ tự đáp án đã xáo), log [[qi, đúng]], pick {qi, k} (đáp án đã chọn), ended?} để tải lại
    giữ đúng thứ tự đáp án, đáp án đã chọn và câu sai. Phần thêm cũ hơn 3 giờ thì không dùng. */
-const LIVE_KEY='quiz_live_v1';
 const pollMs=()=>window.LIVE_POLL||1500;
-const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
-const lsSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 const rid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 async function roomApi(method,params,body,headers){
   const url=API+'room'+(params?'?'+new URLSearchParams(params):'');
@@ -20,14 +18,22 @@ async function roomApi(method,params,body,headers){
 }
 
 /* ================= Học sinh ================= */
-const LV={code:null,name:'',pid:'',room:null,off:0,poll:null,wake:null,qi:-1,revealed:-1,ans:null,score:0,log:{},on:false,seen:-9,joinAns:null,ended:false,ask:null,ranked:false};
+/* lock: Wake Lock đang giữ; warm: bộ xoay "Khởi động"; fails: số lần hỏi máy chủ lỗi liên tiếp; cd: số đếm ngược đang hiện;
+   prev: tên cũ vừa đổi (CDN có thể còn trả tên cũ một lượt). */
+const LV={code:null,name:'',pid:'',room:null,off:0,poll:null,wake:null,qi:-1,revealed:-1,ans:null,score:0,log:{},on:false,seen:-9,joinAns:null,ended:false,ask:null,ranked:false,
+  lock:null,warm:null,fails:0,cd:0,prev:''};
 const sNow=()=>Date.now()+LV.off;
-function liveStop(){LV.on=false;clearTimeout(LV.poll);clearTimeout(LV.wake);S.live=false;stopTimer();}
+function liveStop(){
+  LV.on=false;clearTimeout(LV.poll);clearTimeout(LV.wake);S.live=false;stopTimer();
+  liveWarmStop();liveWakeOff();liveConn(false);$('#jLobby').classList.add('hide');
+}
 function jHomeText(t){const b=$('#jHome');if(!b.dataset.sure)b.textContent=t;}
-function liveWait(title,big,status){
+/* cd: số đếm ngược 3–2–1 (chữ rất to). */
+function liveWait(title,big,status,cd){
   jHomeText(LV.on?'Rời phòng':'Về trang đầu');
   show('join');$('#jForm').classList.add('hide');$('#jWait').classList.remove('hide');
   $('#jHello').textContent=title;$('#jBig').textContent=big||'';$('#jStatus').textContent=status||'';
+  $('#jBig').classList.toggle('cd',!!cd);
 }
 async function liveOpen(code){
   code=String(code||'').trim();
@@ -35,7 +41,7 @@ async function liveOpen(code){
   delete $('#jHome').dataset.sure;jHomeText('Nhầm phòng? Về trang đầu');
   show('join');$('#jCode').textContent=code;$('#jLesson').textContent='';$('#jMsg').textContent='';$('#jCount').textContent='';
   $('#jForm').classList.remove('hide');$('#jWait').classList.add('hide');$('#jGo').disabled=true;
-  if(!/^\d{4}$/.test(code)){$('#jMsg').textContent='Mã phòng gồm 4 chữ số.';return;}
+  if(!/^\d{4}$/.test(code)){$('#jForm').classList.add('hide');liveWait('Mã phòng không đúng','','Mã phòng gồm 4 chữ số.');return;}
   let r;try{r=await roomApi('GET',{code});}catch(e){r={status:0};}
   const saved=liveSaved(),mine=!!(saved&&saved.code===code&&saved.name);
   if(!r.ok&&r.status===404&&mine)lsSet(LIVE_KEY,null);   // phòng đã đóng hoặc hết hạn: bỏ bản lưu
@@ -50,12 +56,7 @@ async function liveOpen(code){
   }
   $('#jGo').disabled=false;
   if(mine){$('#jName').value=saved.name;if(!saved.left)liveJoin();}   // left: bạn đã bấm Rời phòng, không tự vào lại
-  else $('#jName').focus();
-}
-/* Bản lưu phòng thi, đã kiểm tra kiểu dữ liệu (hỏng thì coi như không có). */
-function liveSaved(){
-  const s=lsGet(LIVE_KEY);
-  return s&&typeof s==='object'&&typeof s.code==='string'&&typeof s.name==='string'&&/^[A-Za-z0-9_-]{6,40}$/.test(String(s.pid))?s:null;
+  else{if(!$('#jName').value)$('#jName').value=nameGet();$('#jName').focus();}   // điền sẵn tên dùng lần trước
 }
 async function liveJoin(){
   const name=cleanName($('#jName').value);
@@ -77,13 +78,13 @@ async function liveJoin(){
   const old=saved&&saved.code===LV.code&&saved.pid===pid&&fresh(saved)?saved:null;
   S.qs=(old&&applyPerm(S.lesson,old.perm))||LESSONS[S.lesson].qs.map(prep);
   liveLogLoad(old);
-  lsSet(LIVE_KEY,{code:LV.code,name,pid});liveRemember({pick:old&&old.pick||null});
-  LV.on=true;liveGuard();liveApply(r.body.room);livePoll();
+  lsSet(LIVE_KEY,{code:LV.code,name:LV.name,pid});liveRemember({pick:old&&old.pick||null});nameSet(LV.name);
+  LV.on=true;LV.fails=0;LV.prev='';liveGuard();liveWakeOn();liveApply(r.body.room);livePoll();
 }
-/* Đã vào phòng: thêm một mục lịch sử "chốt" để nút Back hỏi "Rời phòng?" thay vì rời trang (xem js/main.js). */
+/* Đã vào phòng: thêm một mục lịch sử "chốt" (cùng địa chỉ) để nút Back hỏi "Rời phòng?" thay vì rời trang (xem js/room.js). */
 function liveGuard(){
   const st=hstate();if(st.g)return;   // tải lại: mục chốt vẫn còn
-  nav(location.pathname+'?room='+LV.code,{state:{s:'room',g:1,back:st.back}});
+  nav(here(),{state:{s:'room',g:1,gate:st.gate}});
 }
 function liveLogLoad(saved){
   LV.log={};
@@ -112,23 +113,32 @@ async function livePoll(){
   try{
     const r=await roomApi('GET',{code:LV.code});
     if(!LV.on)return;
-    if(r.ok)liveApply(r.body);
+    if(r.ok){LV.fails=0;liveConn(false);liveApply(r.body);}
     else if(r.status===404){liveStop();lsSet(LIVE_KEY,null);liveWait('Phòng đã đóng','','Giáo viên đã đóng phòng hoặc phòng đã hết hạn.');return;}
-  }catch(e){}
+    else liveFail();
+  }catch(e){if(LV.on)liveFail();}
   if(LV.on)LV.poll=setTimeout(livePoll,pollMs());
 }
+/* Lỗi lẻ một lần thì thôi; từ lần thứ hai liên tiếp hiện dòng "Mất kết nối", màn hình giữ nguyên, vẫn thử lại. */
+function liveFail(){LV.fails++;if(LV.fails>=2)liveConn(true);}
+function liveConn(on){const c=$('#jConn');if(c)c.classList.toggle('hide',!on);}
 function liveApply(r){
   const stg=liveStage(r);if(stg<LV.seen)return;LV.seen=stg;
   if(typeof r.now==='number')LV.off=r.now-Date.now();
   LV.room=r;clearTimeout(LV.wake);
-  if(r.state==='lobby'){
+  const lobby=r.state==='lobby';
+  $('#jLobby').classList.toggle('hide',!lobby);
+  if(!lobby){liveWarmStop();liveRenOpen(false);}
+  if(lobby){
     liveWait('Chào '+LV.name+'!','','Đã vào phòng. Chờ giáo viên bắt đầu…');
-    if(r.count)$('#jCount').textContent=r.count+' bạn đã vào phòng';
+    liveChips(r);liveWarm(r.lesson);
   }else if(r.state==='question'){
     if(LV.qi===r.qi)return;   // đang làm câu này
     const wait=r.qStart-sNow();
     if(wait>0){
-      liveWait('Câu '+(r.qi+1)+'/'+r.total,String(Math.ceil(wait/1000)),'Chuẩn bị…');$('#jCount').textContent='Điểm của bạn: '+LV.score;
+      const n=Math.ceil(wait/1000);
+      liveWait('Câu '+(r.qi+1)+'/'+r.total,String(n),'Chuẩn bị…',true);$('#jCount').textContent='Điểm của bạn: '+LV.score;
+      if(LV.cd!==n){LV.cd=n;try{if(navigator.vibrate)navigator.vibrate(30);}catch(e){}}   // rung nhẹ mỗi số (nếu có)
       LV.wake=setTimeout(()=>liveApply(LV.room),Math.min(wait,1000));
     }else liveShowQ(r);
   }else if(r.state==='reveal'){
@@ -136,7 +146,7 @@ function liveApply(r){
   }else if(r.state==='end')liveEnd(r);
 }
 function liveShowQ(r){
-  LV.qi=r.qi;LV.ans=null;S.live=true;S.i=r.qi;S.score=LV.score;
+  LV.cd=0;LV.qi=r.qi;LV.ans=null;S.live=true;S.i=r.qi;S.score=LV.score;
   show('quiz');showQ();
   $('#next').classList.add('hide');$('#fbR').classList.add('hide');$('#fbR').textContent='';
   const a=liveRestoreAns(r);
@@ -198,7 +208,7 @@ function liveEnd(r){
   liveStop();LV.ended=true;liveRemember({ended:true});
   const rows=r.ranking||[],k=rows.findIndex(x=>x.name.toLowerCase()===LV.name.toLowerCase()),me=rows[k]||{score:LV.score,correct:0,time:0};
   show('result');
-  $('#rCodeWrap').classList.add('hide');$('#again').classList.add('hide');
+  $('#rCodeWrap').classList.add('hide');$('#again').classList.add('hide');$('#rPractice').classList.remove('hide');
   $('#rName').textContent=LV.name+' · '+LESSONS[S.lesson].title+' · phòng '+LV.code;
   $('#rStk').replaceChildren(makeSticker(me.correct>=S.qs.length*0.7?'ok':'no',false,(+LV.code||0)+me.score));
   $('#rScore').textContent=me.score;$('#rOk').textContent=me.correct+'/'+S.qs.length;$('#rTime').textContent=fmt(me.time);
@@ -228,11 +238,18 @@ function liveForget(){
   LV.ended=false;
 }
 /* Rời phòng: giữ lại khoá người chơi (pid) để nếu vào lại đúng phòng với cùng tên thì vẫn giữ điểm;
-   bỏ thứ tự câu và câu đã làm. */
+   bỏ thứ tự câu và câu đã làm. Bản lưu của phòng khác thì để nguyên. Rồi về cổng. */
 function liveLeave(){
   const s=liveSaved();liveStop();liveAskEnd();
-  lsSet(LIVE_KEY,s?{code:s.code,name:s.name,pid:s.pid,left:true}:null);
-  LV.ended=false;navHome();goHome();
+  if(s&&s.code===LV.code)lsSet(LIVE_KEY,{code:s.code,name:s.name,pid:s.pid,left:true});
+  LV.ended=false;gateHome();
+}
+/* Về cổng (tài liệu khác): mục ngay trước trang phòng là cổng thì lùi về đó (Back sau đó không vào lại phòng),
+   không thì thay mục hiện tại bằng cổng. */
+function gateHome(){
+  const st=hstate();
+  if(st.gate&&histGo(st.g?-2:-1))return;
+  goPage(pageUrl('gate'),{replace:true});
 }
 /* Hỏi "Rời phòng?" (nút Rời phòng bấm lần đầu, hoặc nút Back của điện thoại). Trả true nếu đã rời. */
 function askLeave(fromBack){
@@ -246,4 +263,79 @@ function askLeave(fromBack){
 function liveAskEnd(){
   clearTimeout(LV.ask);LV.ask=null;$('#leaveDlg').classList.add('hide');
   const b=$('#jHome');if(b.dataset.sure){delete b.dataset.sure;b.textContent=LV.on?'Rời phòng':'Về trang đầu';}
+}
+
+/* ---------- Phòng chờ: tên các bạn, khởi động, đổi tên ---------- */
+function liveChips(r){
+  if(!Array.isArray(r.names))return;   // phản hồi không có danh sách: giữ danh sách đang hiện
+  const me=LV.name.toLowerCase();
+  let ns=r.names.map(cleanName).filter(Boolean);
+  if(!ns.some(n=>n.toLowerCase()===me))ns=[LV.name,...ns.filter(n=>n.toLowerCase()!==LV.prev)];   // CDN còn giữ bản cũ
+  $('#jChips').replaceChildren(...ns.map(n=>{
+    const c=el('span','chip',n);
+    if(n.toLowerCase()===me){c.classList.add('me');c.append(el('small','',' (bạn)'));}
+    return c;
+  }));
+  $('#jCount').textContent=Math.max(+r.count||0,ns.length)+' bạn đã vào phòng';
+}
+/* Xoay vòng các mẩu kiến thức ngắn của bài (LESSONS[N].tips), đổi mỗi ~6 giây; bài không có tips thì không hiện. */
+function liveWarm(L){
+  const tips=(LESSONS[L]&&Array.isArray(LESSONS[L].tips)?LESSONS[L].tips:[]).filter(x=>typeof x==='string'&&x);
+  $('#jWarm').classList.toggle('hide',!tips.length);
+  if(!tips.length||LV.warm)return;
+  let k=Math.floor(Math.random()*tips.length);
+  const next=()=>{const t=$('#jTip');t.textContent=tips[k++%tips.length];t.classList.remove('tip-in');void t.offsetWidth;t.classList.add('tip-in');};
+  next();LV.warm=setInterval(next,window.WARM_MS||6000);
+}
+function liveWarmStop(){clearInterval(LV.warm);LV.warm=null;$('#jWarm').classList.add('hide');}
+function liveRenOpen(on){
+  $('#jRen').classList.toggle('hide',!on);$('#jRenB').classList.toggle('hide',on);$('#jRenMsg').textContent='';
+  if(on){$('#jNew').value=LV.name;$('#jNew').focus();}
+}
+async function liveRename(){
+  const name=cleanName($('#jNew').value),msg=$('#jRenMsg');
+  if(!name){msg.textContent='Nhập tên mới.';$('#jNew').focus();return;}
+  if(name===LV.name){liveRenOpen(false);return;}
+  $('#jRenGo').disabled=true;msg.textContent='Đang đổi tên…';
+  let r;try{r=await roomApi('POST',null,{action:'rename',code:LV.code,name:LV.name,pid:LV.pid,newName:name});}catch(e){r={status:0,body:{}};}
+  $('#jRenGo').disabled=false;
+  if(!r.ok){
+    const e=r.body.error;
+    msg.textContent=e==='name-taken'?'Tên này đã có bạn khác dùng. Thêm họ hoặc lớp, ví dụ "Lan 12A".':e==='state'?'Giáo viên đã bắt đầu, không đổi tên được nữa.'
+      :e==='name'?'Nhập tên mới.':r.status===404?'Phòng đã đóng.':'Không đổi được tên. Thử lại.';
+    return;
+  }
+  LV.prev=LV.name.toLowerCase();LV.name=r.body.me.name;S.name=LV.name;nameSet(LV.name);
+  const s=liveSaved();if(s&&s.code===LV.code)lsSet(LIVE_KEY,Object.assign(s,{name:LV.name}));   // tải lại thì vào bằng tên mới
+  liveRenOpen(false);if(LV.on&&r.body.room)liveApply(r.body.room);
+}
+
+/* ---------- Giữ màn hình sáng khi đang trong phòng (Screen Wake Lock; không hỗ trợ hoặc bị từ chối thì thôi) ---------- */
+function liveWakeOn(){
+  if(!LV.on||LV.lock||document.hidden)return;
+  try{
+    const wl=navigator.wakeLock;if(!wl||typeof wl.request!=='function')return;
+    Promise.resolve(wl.request('screen')).then(x=>{
+      if(!x)return;
+      if(!LV.on){try{x.release();}catch(e){}return;}
+      LV.lock=x;try{x.addEventListener('release',()=>{if(LV.lock===x)LV.lock=null;});}catch(e){}
+    }).catch(()=>{});
+  }catch(e){}
+}
+function liveWakeOff(){const x=LV.lock;LV.lock=null;if(x)try{Promise.resolve(x.release()).catch(()=>{});}catch(e){}}
+/* Tab ẩn thì trình duyệt tự nhả; hiện lại thì xin lại. */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV.on){LV.lock=null;liveWakeOn();}});
+
+/* ---------- Sau khi phòng kết thúc: "Ôn lại bài này ở nhà" ---------- */
+/* Bài đang mở cho ôn tập thì vào thẳng bài đó (bắt đầu mới, START_KEY), không thì về danh sách ôn tập. */
+async function livePractice(){
+  const L=S.lesson,name=LV.name;let open=true;
+  try{
+    const r=await fetch(API+'practice',{cache:'no-store'});let j=null;try{j=await r.json();}catch(e){}
+    if(r.ok&&j&&j.ok===true&&Array.isArray(j.open))open=j.open.map(Number).includes(L)&&!(j.live||[]).map(Number).includes(L);
+    else if(r.status>=500)open=false;
+  }catch(e){}   // không có máy chủ: không khoá gì
+  liveForget();liveStop();
+  if(open)ssSet(START_KEY,{v:SAVE_V,at:Date.now(),lesson:L,name});
+  goPage(pageUrl('ontap',open?'#/bai/'+L:''));
 }

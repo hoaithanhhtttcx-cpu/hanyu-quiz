@@ -1,6 +1,6 @@
 "use strict";
 /* Trang giáo viên: mã QR, bảng xếp hạng, nhập mã kết quả của học sinh, xoá bảng. */
-const studentUrl=()=>{try{return new URL('../',location.href).href;}catch(e){return '';}};   // trang học sinh (thư mục cha của giao-vien/)
+const studentUrl=()=>pageUrl('gate');   // cổng của học sinh (thư mục gốc)
 function drawQR(){
   const box=$('#qr');box.replaceChildren();const url=$('#qrlink').value.trim();
   if(!url)return;

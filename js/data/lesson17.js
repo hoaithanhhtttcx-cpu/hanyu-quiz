@@ -1,6 +1,14 @@
 "use strict";
 /* Bài 17 · 把字句  (20 câu: 6 trắc nghiệm, 5 sắp xếp, 5 sửa câu sai, 4 điền từ) */
-LESSONS[17]={title:'Bài 17 · 把字句',qs:mix([
+/* tips: mẩu kiến thức ngắn xoay vòng ở phòng chờ ("Khởi động"), không chép đáp án của câu hỏi. Chưa được giáo viên duyệt. */
+LESSONS[17]={title:'Bài 17 · 把字句',tips:[
+ 'Câu 把: chủ ngữ + 把 + tân ngữ + động từ + thành phần khác. VD: 他把衣服洗干净了。',
+ 'Tân ngữ sau 把 là người/vật đã xác định: người nghe biết đó là cái nào.',
+ '把 … 放在 / 挂在 + nơi chốn: đặt, treo vật ở đâu. VD: 他把画儿挂在墙上了。',
+ '把 … 换成 / 写成 + kết quả: biến thành cái gì. VD: 请把人民币换成美元。',
+ '把 … 送给 + người: chuyển cho ai. VD: 她把礼物送给妈妈了。',
+ '把 … 搬到 + nơi chốn: đưa tới đâu. VD: 我们把桌子搬到外边去了。'
+],qs:mix([
  [
   mc('Câu 把 nào đúng cấu trúc?',['我把书放在桌子上。','我放把书在桌子上。','我把放书在桌子上。','把我书放在桌子上。'],0,'(Chủ ngữ) + 把 + tân ngữ + động từ + 在/到/给/成 + … (+ 了).'),
   mc('Tác dụng chính của 把 là gì?',['Đưa tân ngữ lên trước động từ (提宾)','Biểu thị hành động đã xảy ra','Biểu thị ý bị động','Tạo câu hỏi'],0,'把 “nhấc” tân ngữ lên trước động từ để sau động từ còn chỗ cho kết quả, phương hướng hoặc nơi chốn.'),

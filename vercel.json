@@ -1,0 +1,8 @@
+{
+  "redirects": [
+    { "source": "/p/:code/", "destination": "/p/:code", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/p/:code", "destination": "/p/index.html" }
+  ]
+}

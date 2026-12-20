@@ -7,8 +7,9 @@
  * Cần Playwright và Chromium (đã có sẵn trong môi trường cloud của Claude Code;
  * trên máy riêng: npm i -D playwright && npx playwright install chromium).
  * Trang mở qua file://, nên không có API: bảng xếp hạng chạy ở chế độ "trên máy".
- * Chụp: trang đầu, câu đầu tiên của mỗi dạng (trước và sau khi trả lời), kết quả, trang giáo viên (giao-vien/),
- * cả chế độ sáng và tối. In ra lỗi script và chỗ bị tràn ngang (nếu có).
+ * Chụp: cổng (index.html), trang ôn tập (on-tap/: danh sách thẻ bài, câu đầu tiên của mỗi dạng trước và sau khi
+ * trả lời, kết quả, thẻ bài có nút "Chỉ ôn câu sai"), trang phòng khi mã sai (p/index.html?room=…),
+ * trang giáo viên (giao-vien/), cả chế độ sáng và tối. In ra lỗi script và chỗ bị tràn ngang (nếu có).
  */
 const path = require('path');
 const fs = require('fs');
@@ -16,7 +17,8 @@ const { chromium, devices } = require('playwright');
 
 const L = parseInt(process.argv[2] || '16', 10);
 const OUT = path.resolve(process.argv[3] || path.join(__dirname, '..', 'shots'));
-const URL = 'file://' + path.join(__dirname, '..', 'index.html');
+const ROOT = 'file://' + path.join(__dirname, '..') + '/';
+const URL = ROOT + 'index.html';
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -33,11 +35,14 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
       if (over > 1) problems.push('[' + scheme + '] ' + name + ': tràn ngang ' + over + 'px');
       await page.screenshot({ path: path.join(OUT, scheme + '-' + name + '.png'), fullPage: true });
     };
-    await shot('01-home');
+    await shot('01-cong');
+    await page.goto(ROOT + 'on-tap/index.html');
+    await page.waitForTimeout(300);
+    await shot('01-on-tap');
     if (!(await page.evaluate(n => !!LESSONS[n], L))) { problems.push('Không có bài ' + L); break; }
     await page.fill('#name', 'Thử ' + L);
-    await page.click('[data-l="' + L + '"]');
-    await page.click('#start');
+    await page.click('[data-l="' + L + '"]');   // mở thẻ bài, rồi chọn chế độ "Cả bài"
+    await page.click('[data-card="' + L + '"] [data-mode="full"]');
     const done = new Set();
     for (let n = 0; n < 25 && await page.isVisible('#quiz'); n++) {
       const q = await page.evaluate(() => { const q = S.qs[S.i]; return { t: q.t, k: q.k || (q.t === 'mc' ? 'mc' : 'order'), ok: q.t === 'mc' ? q.opts.findIndex(o => o.ok) : -1, w: q.w || [] }; });
@@ -51,6 +56,13 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     }
     await page.waitForTimeout(300);
     await shot('04-ket-qua');
+    await page.click('#home2');
+    await page.click('[data-l="' + L + '"]');
+    await page.waitForTimeout(200);
+    await shot('04-the-bai');   // thẻ bài sau khi làm: điểm cao nhất, số lần, nút ôn câu sai
+    await page.goto(ROOT + 'p/index.html?room=12');   // mã sai: trang phòng báo lỗi, không gọi API
+    await page.waitForTimeout(300);
+    await shot('04-phong-ma-sai');
     await page.goto(URL.replace(/index\.html$/, 'giao-vien/index.html'));   // trang giáo viên: qua file:// thì chạy chế độ "trên máy", không cần đăng nhập
     await page.waitForTimeout(300);
     await shot('05-giao-vien');
