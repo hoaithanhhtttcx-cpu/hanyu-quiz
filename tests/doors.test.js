@@ -182,7 +182,7 @@ const noOverflowNames = n => Array.from({ length: n }, (_, i) => 'Hocsinhtenrata
     const cards = g.$$('.gate-card');
     chk('T1: đúng 2 thẻ lớn "Vào lớp" (ô mã + nút "Vào") và "Ôn tập ở nhà"', cards.length === 2 && /Vào lớp/.test(cards[0].textContent) && !!cards[0].querySelector('#code') && g.$('#codeGo').textContent.trim() === 'Vào' && /Ôn tập ở nhà/.test(cards[1].textContent), cards.map(c => c.textContent.trim().slice(0, 40)));
     chk('T1: không ô tên, không danh sách bài, không "Quay lại phòng", không dòng làm dở', !g.$('#name') && !g.$('[data-l]') && !g.vis('back2room') && !g.vis('draftNote'));
-    chk('T1: link nhỏ "Trang giáo viên" ở cuối, trỏ /giao-vien/', g.$('#gvLink').textContent === 'Trang giáo viên' && g.$('#gvLink').href === 'http://localhost/giao-vien/' && !!g.$('.foot #gvLink'));
+    chk('T1: trang đầu không có lối vào phần giáo viên', !g.$('#gvLink') && !g.d.querySelector('a[href*="giao-vien"]'));
     chk('T1: không có tên trường', !/trường|THPT|THCS|Đại học/i.test(g.d.body.textContent + g.d.title), g.d.title);
     chk('T1: địa chỉ vẫn "/", history.state {s:"gate"}, không chuyển trang, không lỗi', g.url() === '/' && g.ev('history.state.s') === 'gate' && g.gone.length === 0 && g.errs.length === 0, [g.url(), g.errs]);
     chk('T1/T38: cổng không nạp dữ liệu bài, quiz.js, live.js, leaderboard.js', g.ev('typeof LESSONS') === 'undefined' && g.ev('typeof startQuiz') === 'undefined' && g.ev('typeof liveOpen') === 'undefined' && g.ev('typeof drawBoard') === 'undefined');
