@@ -310,3 +310,5 @@ Mọi câu hỏi do người soạn tự viết dựa trên điểm ngữ pháp 
 - Làm tiếp các bài khác (13–15 và 18–25) theo cùng khuôn.
 - Chạy thử phòng thi trên Vercel + Upstash thật với cả lớp (mới kiểm bằng máy chủ giả lập), nhất là rewrite `/p/<mã>` của `vercel.json`.
 - Giáo viên duyệt các mẹo "Khởi động" (`tips` trong `js/data/lesson16.js`, `lesson17.js`).
+- Nút chuyển sáng/tối (Tự động → Sáng → Tối, nhớ lựa chọn) ở góc trên mọi trang trừ màn làm câu.
+- Giao diện giai đoạn 3: phản hồi ✗/✓ kèm khung công thức ngữ pháp cho từng câu.

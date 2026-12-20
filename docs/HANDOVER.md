@@ -29,6 +29,8 @@ Người dùng là giáo viên dạy tiếng Trung giản thể cho sinh viên c
 3. **Chạy thật trên Vercel + Upstash**: code bảng xếp hạng và phòng thi đã có, mới kiểm bằng Redis giả; cần deploy và thử với cả lớp. Kiểm luôn `/p/1234` và `/p/1234/` (rewrite và redirect trong `vercel.json` mới thử bằng máy chủ giả lập).
 4. **Bài 13 đến 15 và 18 đến 25** theo cùng khuôn.
 5. **Giáo viên duyệt nội dung** các câu đã soạn và các mẹo "Khởi động" (`tips`), nhất là quy tắc về 把 (没 và 应该 đứng trước 把, động từ cảm nhận không dùng với 把) vì chưa đối chiếu hết với sách.
+6. **Nút chuyển sáng/tối** ở góc trên mọi trang (cả trang giáo viên và màn chiếu, KHÔNG có ở màn làm câu để học sinh khỏi bấm nhầm). Mỗi lần bấm đổi lần lượt: Tự động (theo cài đặt máy) → Sáng → Tối; nhớ lựa chọn trong localStorage. Lý do: máy chiếu nối laptop để chế độ tối mà phòng sáng thì cần chiếu nền sáng. Hiện trang chỉ theo `prefers-color-scheme` của máy.
+7. **Giao diện giai đoạn 3**: phản hồi khi sai hiện cặp ✗ câu sai / ✓ câu đúng kèm khung công thức ngữ pháp (như trang 注释 của slide); cần soạn thêm dữ liệu cho từng câu, giáo viên duyệt.
 
 ## Chạy artifact trên claude.ai
 
