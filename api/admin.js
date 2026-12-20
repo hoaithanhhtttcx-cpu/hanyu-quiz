@@ -24,10 +24,15 @@
  *   POST {action:'start'|'reveal'|'next'|'end'|'closeRoom', code, qi}  -> điều khiển phòng của mình
  *   POST {action:'kick', code, name}            -> mời một bạn ra khỏi phòng (không vào lại bằng tên đó)
  *   POST {action:'practice', lesson, open}      -> mở/khoá bài cho tự ôn
+ *   GET  ?a=lessons                             -> các bài đã tải lên (bản đang dùng, ai sửa, số bản cũ)
+ *   GET  ?a=lessonFile&n=N                      -> file Excel gốc của bản đang dùng (base64)
+ *   POST {action:'publishLesson', lesson, file} -> xuất bản bài từ file Excel (lesson đã đọc ở trình duyệt, máy chủ kiểm tra lại)
+ *   POST {action:'revertLesson', n}             -> quay lại bản trước
  *   POST {action:'clearBoard', lesson}          -> xoá bảng xếp hạng của một bài
  *   POST {action:'password', old, password}     -> đổi mật khẩu của mình
  * Chỉ quản trị:
  *   GET  ?a=users
+ *   POST {action:'deleteLesson', n}
  *   POST {action:'createUser', username, password, role} | {action:'deleteUser', username} | {action:'resetPassword', username, password}
  */
 const crypto = require('crypto');
@@ -36,6 +41,8 @@ const scrypt = promisify(crypto.scrypt);
 const room = require('./room');
 const practice = require('./practice');
 const leaderboard = require('./leaderboard');
+const lessons = require('./lessons');
+const LessonFormat = require('../js/lesson-format.js');
 
 const ACCTS = 'accounts';
 const COOKIE = 'hq_sess';
@@ -207,6 +214,42 @@ function makeHandler(getRedis, clock) {
         const e = await practice.setOpen(redis, b.lesson, b.open);
         if (e) return bad(400, e);
         return send(200, { ok: true, ...(await practice.readState(redis, now)) });
+      }
+      /* ---------- Bài học tải lên từ Excel (dùng chung cả tổ) ---------- */
+      const ls = lessons.store(redis);
+      const lessonN = v => { const n = parseInt(v, 10); return n >= 13 && n <= 25 ? n : null; };
+      const liveOn = async n => (await st.openRooms(now)).some(r => r.lesson === n);
+      if (action === 'lessons') {
+        const h = await ls.all(), out = [];
+        for (const k of Object.keys(h)) {
+          const x = h[k];
+          out.push({ n: Number(k), title: x.title || '', count: Array.isArray(x.qs) ? x.qs.length : 0, deleted: !!x.deleted,
+            by: x.by || '', at: x.at || 0, file: !!x.file, hist: (await ls.hist(Number(k))).length });
+        }
+        return send(200, { ok: true, lessons: out });
+      }
+      if (action === 'lessonFile') {
+        const n = lessonN(q.get('n'));
+        if (!n) return bad(400, 'lesson');
+        const f = await ls.file(n);
+        if (!f) return bad(404, 'file');
+        return send(200, { ok: true, file: f });
+      }
+      if (req.method === 'POST' && ['publishLesson', 'revertLesson', 'deleteLesson'].includes(action)) {
+        if (action === 'deleteLesson' && !isAdmin) return bad(403, 'admin');
+        let n, L;
+        if (action === 'publishLesson') {
+          const c = LessonFormat.cleanLesson(b.lesson);
+          if (c.error) return bad(400, c.error);
+          L = c.lesson; n = L.n;
+          if (b.file != null && (typeof b.file !== 'string' || b.file.length > 1500000 || !/^[A-Za-z0-9+/=]*$/.test(b.file))) return bad(400, 'file');
+        } else { n = lessonN(b.n); if (!n) return bad(400, 'lesson'); }
+        if (await liveOn(n)) return bad(409, 'live');
+        if (action === 'publishLesson') return send(200, { ok: true, lesson: await ls.publish(L, b.file || null, me.name, now) });
+        if (action === 'deleteLesson') { await ls.remove(n, me.name, now); return send(200, { ok: true }); }
+        const e = await ls.revert(n);
+        if (e) return bad(404, e);
+        return send(200, { ok: true });
       }
       if (req.method === 'POST' && action === 'clearBoard') {
         const e = await leaderboard.clear(redis, b.lesson);

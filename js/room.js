@@ -35,7 +35,8 @@ window.addEventListener('pageshow',e=>{
 });
 
 /* Khởi động: lần đầu mở trang (chưa có history.state) thì ghi nhận mục trước có phải cổng không (cổng đặt FROM_KEY ngay trước khi chuyển). */
-(function boot(){
+(async function boot(){
+  await window.LESSONS_READY;   // bài giáo viên tải lên (js/lessons-remote.js)
   const f=ssGet(FROM_KEY);ssSet(FROM_KEY,null);
   if(!hstate().s)nav(here(),{replace:true,state:{s:'join',gate:fresh(f)&&Date.now()-f.at<60000?1:undefined}});
   liveOpen(route().room||'');

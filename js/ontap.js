@@ -125,7 +125,8 @@ setInterval(()=>{if(GATE.mode==='api'&&!document.hidden&&!$('#home').classList.c
 const dbReady=initDB();
 /* Khởi động theo địa chỉ: "Ôn lại bài này ở nhà" từ phòng thi (START_KEY) → bắt đầu bài mới; #/bai/N có bài dở → làm tiếp;
    #/ket-qua có kết quả → vẽ lại; còn lại → danh sách. */
-(function boot(){
+(async function boot(){
+  await window.LESSONS_READY;   // bài giáo viên tải lên (js/lessons-remote.js)
   const r=route(),go=ssGet(START_KEY);ssSet(START_KEY,null);
   if(fresh(go)&&r.lesson&&go.lesson===r.lesson&&LESSONS[r.lesson]){
     nav(location.pathname,{replace:true,state:{s:'home'}});   // Back từ bài mới về danh sách

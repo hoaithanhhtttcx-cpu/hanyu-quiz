@@ -211,7 +211,7 @@ async function boot(){
   else offline();   // không có /api/admin: mở file trên máy hoặc chạy ngoài Vercel
 }
 initDB().then(()=>{if(!$('#teacher').classList.contains('hide'))refreshBoards();});
-boot();
+window.LESSONS_READY.then(boot);
 $('#hCopy').onclick=async()=>{const b=$('#hCopy'),t=$('#hLink').textContent;
   try{await navigator.clipboard.writeText(t);b.textContent='Đã sao chép ✓';}
   catch(e){const r=document.createRange();r.selectNodeContents($('#hLink'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Bấm giữ link để sao chép';}

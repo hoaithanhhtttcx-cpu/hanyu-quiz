@@ -20,7 +20,7 @@ const now = () => Date.now() + CLK.shift;
 process.env.ADMIN_TOKEN = 'admin-token-reload-1';
 const redis = fakeRedis();
 const H = {};
-for (const n of ['leaderboard', 'room', 'practice', 'admin']) H[n] = require('../api/' + n).makeHandler(() => redis, now);
+for (const n of ['leaderboard', 'room', 'practice', 'admin', 'lessons']) H[n] = require('../api/' + n).makeHandler(() => redis, now);
 const ST = { lbPost: 0, answers: 0, joins: 0, reveals: 0, practiceDelay: 0, calls: [], raw: [], failRoom: 0, practice500: 0 };
 const fetchFor = jar => (url, o = {}) => new Promise((resolve, reject) => {
   const u = String(url).replace(/^(\.\.\/)+/, '').replace(/^https?:\/\/localhost\//, ''), name = (u.match(/^api\/(\w+)/) || [])[1];
@@ -339,9 +339,9 @@ const noOverflowNames = n => Array.from({ length: n }, (_, i) => 'Hocsinhtenrata
     chk('T10: phòng đã chơi và kết thúc, máy này không có bản lưu: "Phòng ' + code + ' đã kết thúc", ẩn ô tên', q.$('#jHello').textContent === 'Phòng ' + code + ' đã kết thúc' && !q.vis('jForm') && q.$('#jHome').textContent === 'Về trang đầu', q.$('#jHello').textContent);
     collect(q); q.w.close();
     for (const tail of ['', '12345', 'abcd']) {
-      const n0 = ST.calls.length;
+      const roomCalls = () => ST.calls.filter(c => !/api\/lessons/.test(c)).length, n0 = roomCalls();
       q = await open('P', { tail, wait: 150 });
-      chk('T10: "/p/' + tail + '": "Mã phòng gồm 4 chữ số." + nút về cổng, không gọi API, không chuyển trang', /Mã phòng gồm 4 chữ số/.test(q.$('#jStatus').textContent) && !q.vis('jForm') && ST.calls.length === n0 && q.gone.length === 0, [q.$('#jStatus').textContent, q.gone]);
+      chk('T10: "/p/' + tail + '": "Mã phòng gồm 4 chữ số." + nút về cổng, không gọi API, không chuyển trang', /Mã phòng gồm 4 chữ số/.test(q.$('#jStatus').textContent) && !q.vis('jForm') && roomCalls() === n0 && q.gone.length === 0, [q.$('#jStatus').textContent, q.gone]);
       collect(q); q.w.close();
     }
   }
