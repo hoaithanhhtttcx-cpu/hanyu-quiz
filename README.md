@@ -236,6 +236,8 @@ Dữ liệu: hash Redis `accounts` (tên đăng nhập → vai trò, muối, m�
 
 Phối màu theo slide bài giảng: nền giấy ngà, tiêu đề son đỏ (#8A1C1C), chữ Việt mực xanh (#1C2E4A), đúng xanh lá (#0B5D2A), sai đỏ (#A30F0F), khung nâu (#6B4A3A). Chế độ tối "giấy đêm" theo cài đặt máy. Biến màu ở đầu `css/style.css`; mọi cặp màu chữ/nền đạt tương phản WCAG AA.
 
+Trang trí hoa mai và trúc (`img/*.svg`, vẽ đơn giản, có bản cho chế độ tối) nằm trong dải riêng ở đầu trang, không đè chữ, và ẩn ở màn làm câu cho học sinh tập trung. Màn chiếu của giáo viên dùng chữ to, đáp án xếp 2×2.
+
 Phông tự lưu trong `fonts/` (không gọi Google Fonts khi học sinh mở trang), giấy phép SIL OFL 1.1 kèm theo:
 - **LXGW WenKai** (Khải thư, bản giản thể) cho chữ Hán từ 16px trở lên. Chỉ chứa các chữ đang dùng (~40 KB). Chữ Hán nhỏ hơn 16px dùng phông không chân cho dễ đọc. Dấu câu Trung lấy từ phông máy.
 - **Be Vietnam Pro** cho tiếng Việt.

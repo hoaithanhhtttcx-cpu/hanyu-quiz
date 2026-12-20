@@ -212,3 +212,48 @@ tr.me td{background:var(--soft);color:var(--red)}
 .link{color:var(--mute)}
 .lcard{border-radius:8px}
 .row .btn{font-size:16px;padding-left:10px;padding-right:10px}
+
+/* ---- Giai đoạn 2: dải hoa mai và trúc, thẻ kiểu bìa slide, màn chiếu kiểu slide ----
+   Dải trang trí có chỗ riêng ở đầu trang (không đè chữ); ẩn ở màn làm câu và khi máy chiếu đang hiện câu hỏi. */
+.deco{height:58px;margin:-12px -16px 0;pointer-events:none;
+  background:url(../img/plum.svg) no-repeat right -8px top -6px/auto 78px,url(../img/bamboo.svg) no-repeat left 6px top -30px/auto 96px}
+@media (prefers-color-scheme:dark){.deco{background-image:url(../img/plum-dark.svg),url(../img/bamboo-dark.svg)}}
+body[data-screen=quiz] .deco,body:has(#hQ:not(.hide)) .deco{display:none}
+.deco+section h1,.deco+section .back{margin-top:0}
+.cn{font-weight:400;font-size:18px;color:var(--mute);margin-left:4px}
+.gate-card{border-color:var(--line);box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px var(--line)}
+.gate-card h2{display:flex;align-items:baseline;gap:6px}
+.lcard{border-left:5px solid var(--red)}
+.lcard:has(.lesson.locked){border-left-color:var(--line)}
+.lcard .lesson b{font-size:20px}
+
+/* Màn chiếu (giáo viên, màn rộng): chữ đủ to cho bàn cuối lớp đọc được. */
+body.wide .deco{height:72px;margin:-12px -8px 4px;background-size:auto 80px,0 0;background-position:right 0 top -4px,0 0}
+body.wide #host>.top{font-size:26px;color:var(--red);border-bottom:2px solid var(--red);padding-bottom:8px;margin-bottom:16px}
+body.wide #hCodeSmall{color:var(--mute);font-size:20px}
+body.wide #host .card{box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px var(--line);padding:22px 24px}
+body.wide .code-big{font-size:clamp(80px,9vw,140px);letter-spacing:.08em}
+body.wide .hlink{font-size:clamp(18px,2.1vw,28px);overflow-wrap:normal;word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.wide #hNames .chip{font-size:20px;padding:6px 14px}
+body.wide #hCount{font-size:1.3em}
+body.wide #hQno{font-size:20px}
+body.wide .hTime{font-size:44px;min-width:2.2em;text-align:right}
+body.wide #hAnswered{font-size:20px;color:var(--viet)}
+body.wide #host>.row{max-width:520px;margin-left:auto}
+body.wide #host>.row .btn{min-height:40px;font-size:15px}
+@media (min-width:760px){
+  body.wide #hPrompt{font-size:clamp(30px,3.2vw,42px);margin:8px 0 14px}
+  body.wide #hOpts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  body.wide #hOpts .opt{font-size:clamp(26px,2.8vw,36px);min-height:84px;margin:0;padding:14px 20px}
+  body.wide #hOpts .pool{grid-column:1/-1;gap:12px}
+  body.wide #hOpts .tile{font-size:clamp(28px,3vw,38px);padding:10px 20px}
+  body.wide #hSent{font-size:clamp(28px,3vw,38px)}
+  body.wide #hAnsT{font-size:clamp(24px,2.6vw,32px);color:var(--ok)}
+  body.wide #hAnsE{font-size:clamp(18px,1.8vw,23px)}
+  body.wide #hQ .kind{font-size:16px}
+}
+body.wide #hTop table,body.wide #hBoard table{font-size:20px}
+body.wide #hTop th,body.wide #hBoard th{font-size:14px}
+body.wide #host .pn{font-size:22px}
+body.wide #host .ps{font-size:16px}
+body.wide #host h2{font-size:24px}

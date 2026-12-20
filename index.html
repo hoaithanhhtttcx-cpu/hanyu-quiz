@@ -9,19 +9,20 @@
 </head>
 <body>
 <main>
+<div class="deco" aria-hidden="true"></div>
 <!-- CỔNG: hai thẻ lớn. Phòng thi ở p/ (/p/1234), ôn tập ở on-tap/ (/on-tap). -->
 <section id="gate">
   <h1>Quiz ngữ pháp 汉语教程</h1>
   <p class="sub">Giáo trình 第二册下 · càng nhanh càng nhiều điểm</p>
   <div class="card gate-card">
-    <h2>Vào lớp</h2>
+    <h2>Vào lớp <span class="cn" lang="zh">上课</span></h2>
     <label for="code">Mã phòng 4 số cô đưa</label>
     <div class="row codeRow"><input type="text" id="code" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="4821" aria-describedby="codeMsg"><button class="btn" id="codeGo">Vào</button></div>
     <p class="note" id="codeMsg" role="alert" aria-live="polite"></p>
     <button class="btn ghost hide" id="back2room"></button>
   </div>
   <a class="card gate-card gate-link" id="toPractice" href="on-tap/">
-    <h2>Ôn tập ở nhà</h2>
+    <h2>Ôn tập ở nhà <span class="cn" lang="zh">复习</span></h2>
     <p>Tự chọn bài đã được mở, làm theo tốc độ riêng.</p>
     <p class="note hide" id="draftNote"></p>
   </a>

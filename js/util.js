@@ -5,5 +5,5 @@ const $$=s=>[...document.querySelectorAll(s)];
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const fmt=ms=>{const s=ms/1000;return s<60?s.toFixed(1)+'s':Math.floor(s/60)+'m'+String(Math.round(s%60)).padStart(2,'0')+'s';};
-const show=id=>{$$('main>section').forEach(x=>x.classList.toggle('hide',x.id!==id));document.body.classList.toggle('wide',id==='host');window.scrollTo(0,0);};
+const show=id=>{$$('main>section').forEach(x=>x.classList.toggle('hide',x.id!==id));document.body.classList.toggle('wide',id==='host');document.body.dataset.screen=id;window.scrollTo(0,0);};
 const cleanName=s=>String(s||'').replace(/[|<>]/g,'').trim().slice(0,20);
