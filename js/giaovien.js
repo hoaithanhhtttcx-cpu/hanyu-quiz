@@ -67,6 +67,7 @@ function enter(user){
   $$('.srv').forEach(x=>x.classList.remove('hide'));$('#offNote').classList.add('hide');
   $('#usersCard').classList.toggle('hide',user.role!=='admin');
   roomCardInit();roomList();gateLoadT();if(user.role==='admin')usersLoad();
+  tabGo(tabFromUrl());
   dashCommon();
   const c=route().phong;if(c)hostOpen(c,null,{restore:true});   // tải lại khi đang điều khiển phòng (cả sau khi đăng nhập lại)
 }
@@ -75,12 +76,31 @@ function offline(){
   show('teacher');
   $('#whoami').textContent='';$('#logout').classList.add('hide');
   $$('.srv').forEach(x=>x.classList.add('hide'));$('#offNote').classList.remove('hide');
+  $('#codeBox').open=true;tabGo(TAB_NOW==='kq'?'kq':'lop');
   dashCommon();
 }
 function dashCommon(){
   if(!$('#qrlink').value)$('#qrlink').value=studentUrl();
+  $('#otlink').value=pageUrl('ontap');
   boardButtons();refreshBoards();drawQR();
   if(boardMode==='api')pollAPI(tLesson).catch(()=>{});
+}
+
+/* ---------- Các mục (tab): Lên lớp · Bài học · Kết quả · Tài khoản ----------
+   Địa chỉ /giao-vien#/bai-hoc…; tải lại vẫn ở đúng mục. Màn điều khiển phòng (#/phong/mã) không đổi. */
+const TABS={lop:'#/lop',bai:'#/bai-hoc',kq:'#/xep-hang',tk:'#/tai-khoan'};
+let TAB_NOW='lop';
+function tabFromUrl(){
+  const h=location.hash;for(const k in TABS)if(TABS[k]===h)return k;
+  const v=ssGet('quiz_gvtab_v1');return v&&TABS[v.t]?v.t:'lop';
+}
+function tabGo(t,user){
+  if(!TABS[t]||(ME.offline&&(t==='bai'||t==='tk')))t='lop';
+  TAB_NOW=t;ssSet('quiz_gvtab_v1',{t});
+  $$('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
+  $$('#teacher [data-panel]').forEach(p=>p.classList.toggle('hide',p.dataset.panel!==t));
+  if(user&&!route().phong)try{history.replaceState(history.state,'',location.pathname+location.search+TABS[t]);}catch(e){}
+  if(t==='bai'&&ME.user)gateLoadT();
 }
 
 /* ---------- Mở cho ôn tập (khoá trang on-tap/) ---------- */
@@ -93,7 +113,9 @@ function gateTeacherRender(){
   $('#gateRows').replaceChildren(...Object.keys(LESSONS).map(Number).sort((a,b)=>a-b).map(L=>{
     const open=TG.open.includes(L),live=TG.live.includes(L),d=el('div','grow'),t=el('div');
     t.append(el('b','',LESSONS[L].title),el('div','note',live?(open?'Đang thi trên lớp: tạm khoá, tự mở lại khi phòng kết thúc':'Đang thi trên lớp · đang khoá'):open?'Đang mở cho ôn tập':'Đang khoá'));
-    const b=el('button','btn small'+(open?' ghost':''),open?'Khoá lại':'Mở cho ôn tập');
+    /* Công tắc bật/tắt: nhìn vào biết ngay bài nào đang mở cho ôn tập. */
+    const b=el('button','switch');b.setAttribute('role','switch');b.setAttribute('aria-checked',String(open));
+    b.setAttribute('aria-label','Mở cho ôn tập '+LESSONS[L].title);b.title=open?'Đang mở · bấm để khoá':'Đang khoá · bấm để mở';
     b.dataset.gl=L;b.onclick=()=>gateToggle(L,!open,b);
     d.append(t,b);return d;
   }));
@@ -156,7 +178,11 @@ $('#sPass2').addEventListener('keydown',e=>{if(e.key==='Enter')doSetup();});
 $('#logout').onclick=doLogout;
 $('#mkroom').onclick=hostCreate;
 $('#listrooms').onclick=roomList;
-$('#mkqr').onclick=drawQR;
+$('#mkqr').onclick=()=>{const q=$('#qr'),h=q.classList.toggle('hide');$('#mkqr').textContent=h?'Hiện mã QR':'Ẩn mã QR';if(!h)drawQR();};
+const copyFrom=id=>async()=>{const i=$(id),m=$('#copyMsg');
+  try{await navigator.clipboard.writeText(i.value);m.textContent='Đã sao chép: '+i.value;}catch(e){i.select();m.textContent='Chưa sao chép được tự động: link đã được bôi đen, bấm giữ để sao chép.';}};
+$('#copyLink').onclick=copyFrom('#qrlink');$('#copyOt').onclick=copyFrom('#otlink');
+$$('#tabs [data-tab]').forEach(b=>b.onclick=()=>tabGo(b.dataset.tab,true));
 $('#addcode').onclick=addCode;
 $('#clearboard').onclick=clearBoard;
 $('#clearlocal').onclick=()=>{saveLocal([]);$('#codeMsg').textContent='Đã xoá kết quả lưu trên máy này.';refreshBoards();};

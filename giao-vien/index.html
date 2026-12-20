@@ -48,8 +48,12 @@
 <section id="teacher" class="hide">
   <div class="top"><h1 style="margin:0">Trang giáo viên</h1><button class="btn small ghost hide" id="logout" style="flex:none">Đăng xuất</button></div>
   <p class="sub" id="whoami"></p>
-  <div class="card hide" id="offNote"><p class="note" style="margin:0">Không kết nối được máy chủ (trang đang mở trực tiếp từ file, hoặc chạy ngoài Vercel). Chỉ dùng được mã QR, bảng xếp hạng trên máy này và nhập mã kết quả của học sinh.</p></div>
-  <div class="card srv" id="roomCard">
+  <nav class="tabs" id="tabs" role="tablist">
+  <button role="tab" data-tab="lop">Lên lớp</button><button role="tab" data-tab="bai" class="srv">Bài học</button><button role="tab" data-tab="kq">Kết quả</button><button role="tab" data-tab="tk" class="srv">Tài khoản</button>
+</nav>
+<div class="card hide" id="offNote"><p class="note" style="margin:0">Không kết nối được máy chủ (trang đang mở trực tiếp từ file, hoặc chạy ngoài Vercel). Chỉ dùng được mã QR, bảng xếp hạng trên máy này và nhập mã kết quả của học sinh.</p></div>
+<div class="tab" data-panel="lop">
+<div class="card srv" id="roomCard">
     <h2>Phòng thi trực tiếp</h2>
     <p class="note" style="margin-top:0">Chọn bài và mở phòng, rồi chiếu mã QR lên slide. Học sinh quét mã, nhập tên và chờ. Bạn bấm Bắt đầu và chuyển từng câu, cả lớp làm cùng một câu một lúc. Mở phòng mới thì các phòng cũ còn mở của bạn sẽ tự đóng.</p>
     <label for="rlesson">Bài</label>
@@ -60,21 +64,28 @@
     <div class="top" style="margin:12px 0 0"><h2 style="margin:0">Phòng đang mở</h2><button class="btn small ghost" id="listrooms" style="flex:none">Tải lại</button></div>
     <div id="roomList"></div>
   </div>
-  <div class="card srv" id="gateCard">
+<div class="card">
+  <h2>Link cho học sinh</h2>
+  <p class="note" style="margin-top:0">Phòng thi: mỗi phòng có link ngắn riêng dạng …/p/1234 và mã QR trên màn chiếu.</p>
+  <label for="otlink">Ôn tập ở nhà (gửi vào nhóm lớp)</label>
+  <div class="row"><input type="text" id="otlink" autocomplete="off" readonly><button class="btn small" id="copyOt" style="flex:none">Sao chép</button></div>
+  <label for="qrlink">Trang đầu (vào lớp bằng mã hoặc ôn tập)</label>
+  <div class="row"><input type="text" id="qrlink" autocomplete="off" readonly><button class="btn small" id="copyLink" style="flex:none">Sao chép</button></div>
+  <div class="note" id="copyMsg" aria-live="polite"></div>
+  <button class="link" id="mkqr">Hiện mã QR</button>
+  <div id="qr" class="hide"></div>
+</div>
+</div>
+<div class="tab hide" data-panel="bai">
+<div class="card srv" id="gateCard">
     <h2>Mở cho ôn tập</h2>
     <p class="note" style="margin-top:0">Bài mới mặc định khoá: học sinh chỉ làm được trong phòng thi bạn mở. Mở một bài để học sinh tự làm ở trang Ôn tập ở nhà. Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
     <div id="gateRows"></div>
     <div class="note" id="gateMsg" aria-live="polite"></div>
   </div>
-  <div class="card">
-    <h2>Mã QR cho học sinh</h2>
-    <label for="qrlink" style="margin-top:0">Đường dẫn quiz</label>
-    <input type="text" id="qrlink" autocomplete="off">
-    <p class="note">Mặc định là trang đầu của học sinh (cổng: vào lớp bằng mã, hoặc ôn tập ở nhà). Đổi đường dẫn nếu cần, rồi bấm tạo QR.</p>
-    <button class="btn small" id="mkqr">Tạo mã QR</button>
-    <div id="qr"></div>
-  </div>
-  <div class="card">
+</div>
+<div class="tab hide" data-panel="kq">
+<div class="card">
     <h2>Bảng xếp hạng</h2>
     <div class="row" id="tLessons" style="margin-bottom:8px;flex-wrap:wrap"></div>
     <div id="tBoard"></div>
@@ -84,15 +95,17 @@
       <div class="note" id="boardMsg" aria-live="polite"></div>
     </div>
   </div>
-  <div class="card">
-    <h2>Nhập mã kết quả của học sinh</h2>
+<details class="card" id="codeBox"><summary>Khi mạng lỗi: nhập mã kết quả của học sinh</summary>
+    <p class="note">Khi bảng chung không lưu được, màn kết quả của học sinh hiện một mã. Nhập mã đó vào đây.</p>
     <input type="text" id="codein" autocomplete="off" placeholder="16|Lan 12A|2140|312.4|18">
     <div style="height:8px"></div>
     <div class="row"><button class="btn small" id="addcode">Thêm vào bảng</button><button class="btn small ghost" id="clearlocal">Xoá kết quả trên máy này</button></div>
     <div class="note" id="codeMsg"></div>
-  </div>
-  <div class="card srv" id="acctCard">
-    <h2>Tài khoản</h2>
+  </details>
+</div>
+<div class="tab hide" data-panel="tk">
+<div class="card srv" id="acctCard">
+    <h2>Đổi mật khẩu</h2>
     <label for="pOld" style="margin-top:0">Mật khẩu hiện tại</label>
     <input type="password" id="pOld" autocomplete="current-password">
     <label for="pNew">Mật khẩu mới (ít nhất 8 ký tự)</label>
@@ -102,8 +115,9 @@
     <div style="height:12px"></div>
     <button class="btn small" id="pGo">Đổi mật khẩu</button>
     <div class="note" id="pMsg" aria-live="polite"></div>
-    <div id="usersCard" class="hide">
-      <h2 style="margin-top:20px">Tài khoản giáo viên</h2>
+</div>
+<div class="card srv hide" id="usersCard">
+      <h2>Quản lý giáo viên</h2>
       <div id="usersBox"></div>
       <label for="uName">Tên đăng nhập</label>
       <input type="text" id="uName" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ví dụ: thay.minh">
@@ -115,9 +129,8 @@
       <div class="row"><button class="btn small" id="uAdd">Tạo tài khoản</button><button class="btn small ghost" id="uReset">Đặt lại mật khẩu cho tên này</button></div>
       <div class="note" id="uMsg" aria-live="polite"></div>
     </div>
-  </div>
+</div>
 </section>
-
 <!-- HOST: giáo viên điều khiển phòng thi (chiếu lên màn hình lớp) -->
 <section id="host" class="hide">
   <div class="top"><span id="hTitle"></span><span id="hCodeSmall"></span></div>

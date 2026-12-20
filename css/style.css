@@ -275,3 +275,15 @@ body[data-screen=quiz] .themeBtn{display:none}
 .formula{border:1.5px solid var(--frame);border-radius:6px;padding:8px 12px 10px;margin:4px 0 14px;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.5;overflow-wrap:anywhere}
 .formula b{display:block;font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--frame);margin-bottom:2px}
 body.wide #hF{font-size:clamp(20px,2vw,26px);margin-bottom:4px}
+
+/* ---- Trang giáo viên: các mục (tab), công tắc ---- */
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:10px 0 8px;overflow-x:auto}
+.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 12px;font-weight:700;color:var(--mute);min-height:44px}
+.tabs button[aria-selected=true]{color:var(--red);border-bottom-color:var(--red)}
+.switch{flex:none;width:56px;height:32px;border-radius:99px;border:0;background:var(--line);position:relative;padding:0;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+.switch[aria-checked=true]{background:var(--ok)}
+.switch[aria-checked=true]::after{left:27px}
+.switch:disabled{opacity:.5}
+details.card summary{cursor:pointer;font-weight:700;color:var(--viet);min-height:28px}
+#qrlink{min-width:0}
