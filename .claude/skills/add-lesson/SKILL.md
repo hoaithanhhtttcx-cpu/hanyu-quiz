@@ -44,6 +44,7 @@ Quy tắc soạn (vi phạm là học sinh bị chấm sai oan):
 4. `index.html` `<title>`: cập nhật khoảng bài (ví dụ "Bài 16–18").
 5. `js/leaderboard.js`: thêm `N:[]` vào `DBROWS` và N vào mảng `[...].forEach` trong `initDB`.
 6. `tests/smoke.js`: thêm N vào `for (const L of [...])`.
+7. Phông Khải thư tự lưu chỉ chứa các chữ Hán đang dùng: chạy `python3 scripts/build-fonts.py` (cần `pip install fonttools brotli` và mạng lần đầu) để thêm chữ mới của bài N vào `fonts/kai-*.woff2`, rồi commit cả thư mục `fonts/`. Quên bước này trang vẫn chạy, chỉ là chữ mới hiện bằng phông dự phòng.
 
 (Nếu người dùng đồng ý, có thể gom danh sách bài về một chỗ như `Object.keys(LESSONS)` để lần sau khỏi sửa nhiều nơi; làm thì làm riêng, hỏi trước.)
 

@@ -232,6 +232,18 @@ Mọi lệnh trừ `setup`, `login`, `logout` cần cookie phiên (`hq_sess`: Ht
 
 Dữ liệu: hash Redis `accounts` (tên đăng nhập → vai trò, muối, mật khẩu băm bằng scrypt), khoá `sess:<sha256 của cookie>` cho mỗi phiên (hết hạn 12 giờ), khoá `lf:*` đếm lần đăng nhập sai (hết hạn 15 phút). Không lưu mật khẩu gốc.
 
+## Giao diện và phông chữ
+
+Phối màu theo slide bài giảng: nền giấy ngà, tiêu đề son đỏ (#8A1C1C), chữ Việt mực xanh (#1C2E4A), đúng xanh lá (#0B5D2A), sai đỏ (#A30F0F), khung nâu (#6B4A3A). Chế độ tối "giấy đêm" theo cài đặt máy. Biến màu ở đầu `css/style.css`; mọi cặp màu chữ/nền đạt tương phản WCAG AA.
+
+Phông tự lưu trong `fonts/` (không gọi Google Fonts khi học sinh mở trang), giấy phép SIL OFL 1.1 kèm theo:
+- **LXGW WenKai** (Khải thư, bản giản thể) cho chữ Hán từ 16px trở lên. Chỉ chứa các chữ đang dùng (~40 KB). Chữ Hán nhỏ hơn 16px dùng phông không chân cho dễ đọc. Dấu câu Trung lấy từ phông máy.
+- **Be Vietnam Pro** cho tiếng Việt.
+
+Một dòng lẫn Việt–Hán tự dùng đúng phông cho từng chữ (phông Khải chỉ nhận chữ Hán qua `unicode-range`), không cần đánh dấu gì trong dữ liệu bài.
+
+Thêm bài hoặc thêm chữ Hán mới vào giao diện thì chạy lại: `pip install fonttools brotli` rồi `python3 scripts/build-fonts.py`, commit thư mục `fonts/`. Lần đầu script tải bản phông đầy đủ vào `.font-cache/` (không đưa lên git).
+
 ## Tải lại trang và nút Back
 
 Tải lại trang (F5, kéo xuống trên điện thoại, trình duyệt tự tải lại khi quay về tab) thì vẫn ở đúng màn hình trước đó; nút Back của điện thoại lùi đúng một màn hình. Chuyển giữa các trang học sinh (cổng, phòng, ôn tập) là chuyển trang thật; quay về cổng bằng nút trên trang thì lùi lịch sử nếu mục trước là cổng (không chồng thêm mục), không thì thay mục hiện tại. Code ở `js/router.js` (router nhỏ tự viết: `pushState`/`replaceState` + `popstate`, không thư viện), `js/gate.js`, `js/room.js`, `js/ontap.js` (khởi động, Back ở từng trang), `js/quiz.js`, `js/result.js`, `js/live.js`, `js/host.js`, `js/giaovien.js`.

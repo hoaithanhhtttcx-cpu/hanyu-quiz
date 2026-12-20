@@ -1,8 +1,18 @@
 /* Quiz ngữ pháp 汉语教程 — giao diện. Biến màu ở :root, có chế độ tối. */
-:root{--bg:#faf6ee;--card:#fff;--ink:#1d1b19;--mute:#6b645a;--line:#e3dccd;--red:#b8321f;--red-ink:#fff;--gold:#b98a2a;--ok:#2f7d4f;--okbg:#e6f3ea;--bad:#b3261e;--badbg:#fbe9e7;--soft:#f3ecdd}
-@media (prefers-color-scheme:dark){:root{--bg:#16130f;--card:#211d17;--ink:#f1ebe0;--mute:#a79f90;--line:#3a3329;--red:#e0553f;--red-ink:#16130f;--gold:#d9b25a;--ok:#6cc58f;--okbg:#1c2f24;--bad:#ff8a80;--badbg:#3a1f1c;--soft:#2a251d}}
+/* Phông tự lưu (scripts/build-fonts.py, giấy phép OFL trong fonts/): Khải thư cho chữ Hán, Be Vietnam Pro cho tiếng Việt.
+   "HQ Kai" chỉ nhận chữ Hán (unicode-range; dấu câu lấy từ phông giản thể của máy), nên một dòng lẫn Việt–Hán tự dùng đúng phông cho từng chữ. */
+@font-face{font-family:"HQ Viet";src:url(../fonts/vi-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"HQ Viet";src:url(../fonts/vi-600.woff2) format("woff2");font-weight:500 600;font-display:swap}
+@font-face{font-family:"HQ Viet";src:url(../fonts/vi-700.woff2) format("woff2");font-weight:700 900;font-display:swap}
+@font-face{font-family:"HQ Kai";src:url(../fonts/kai-400.woff2) format("woff2");font-weight:400 500;font-display:swap;unicode-range:U+2E80-2FDF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF}
+@font-face{font-family:"HQ Kai";src:url(../fonts/kai-500.woff2) format("woff2");font-weight:600 900;font-display:swap;unicode-range:U+2E80-2FDF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF}
+:root{--bg:#fdfbf6;--card:#fffefa;--ink:#141210;--viet:#1c2e4a;--mute:#5e5348;--line:#e2d6c2;--red:#8a1c1c;--red-ink:#fff;--gold:#8a1c1c;--ok:#0b5d2a;--okbg:#eaf3ec;--bad:#a30f0f;--badbg:#fbedea;--soft:#f3e6d3;--frame:#6b4a3a;--plum:#c8344a;--sun:#f2c14e;
+--sans:"HQ Viet",system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+--font:"HQ Viet","HQ Kai","KaiTi","STKaiti",system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+/* Chế độ tối "giấy đêm": nền nâu sẫm, chữ ngà, son đỏ sáng lên cho đủ tương phản. */
+@media (prefers-color-scheme:dark){:root{--bg:#17130f;--card:#201a14;--ink:#f4ecdf;--viet:#e8dfd0;--mute:#ab9f8d;--line:#3d3329;--red:#ec8b7c;--red-ink:#17130f;--gold:#ec8b7c;--ok:#78c99a;--okbg:#18291e;--bad:#ff958a;--badbg:#36201c;--soft:#2a221a;--frame:#c7aa92;--plum:#e8788a;--sun:#e9c46a}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif}
+body{margin:0;background:var(--bg);color:var(--viet);font:16px/1.55 var(--font)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---- Thành phần ---- */
@@ -150,3 +160,55 @@ a.link{display:inline-block;min-height:44px;line-height:28px}
 .lresume .note{margin:0;font-weight:400}
 .ltop{margin-top:4px}
 .hlink{font-size:clamp(20px,2.6vw,30px);font-weight:700;color:var(--ink);overflow-wrap:anywhere;margin-top:8px}
+
+/* ---- Phong cách slide bài giảng: giấy ngà, son đỏ, mực xanh, chữ Hán Khải thư ----
+   Chữ Hán nhỏ hơn 16px dùng phông không chân (var(--sans)) cho dễ đọc; từ 16px trở lên dùng Khải thư. */
+.note,.sub,th,.ps,.stats div,.lesson .st,.lesson .lk,.chip small,.code,.stk .vi,.warm b,.kind{font-family:var(--sans)}
+h1{color:var(--red);font-size:24px;letter-spacing:.005em}
+h2{color:var(--red)}
+.card,.lcard{border-radius:8px;box-shadow:0 1px 0 rgba(107,74,58,.07)}
+.btn{border-radius:8px;letter-spacing:.01em}
+.btn.ghost{border-color:var(--frame);color:var(--viet)}
+input[type=text],input[type=password],select{border-radius:8px;color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.lesson{border-radius:8px;border-width:1.5px}
+.lesson b{color:var(--red);font-size:19px}
+.lesson span{color:var(--viet)}
+.kind{color:var(--red);letter-spacing:.08em;border-left:3px solid var(--red);padding-left:8px;line-height:1.2}
+.prompt{color:var(--viet)}
+.opt,.tile,.sent,.fb .ans,.miss b,.stk .zh{color:var(--ink)}
+.opt{border-radius:8px;border-width:1.5px;font-size:21px}
+.opt .l{background:transparent;border:1.5px solid var(--frame);color:var(--frame);border-radius:6px;font-family:var(--sans)}
+.opt.ok .l{border-color:var(--ok);color:var(--ok)}
+.opt.no .l{border-color:var(--bad);color:var(--bad)}
+.opt.sel{border-color:var(--red)}
+.tile{border-radius:6px;border:1.5px solid var(--frame);background:var(--card);font-size:22px}
+.slot{border-radius:8px;border-color:var(--frame)}
+.slot .tile{border-color:var(--red);background:var(--soft)}
+.sent{border-radius:6px;font-size:24px;background:transparent;border:2px solid var(--bad);text-decoration:underline wavy var(--bad) 1px;text-underline-offset:6px}
+.fb{border-radius:8px;background:var(--card)!important}
+.fb.ok{border:2px solid var(--ok)}
+.fb.no{border:2px solid var(--bad)}
+.fb.wait{border:1.5px dashed var(--frame)}
+.fb.ok h3{color:var(--ok)}
+.fb.no h3{color:var(--bad)}
+.fb .ans{font-size:22px;font-weight:700}
+.fb.ok .ans{color:var(--ok)}
+.fb p{color:var(--viet)}
+.bar{height:6px;background:var(--soft)}
+.bar i{background:var(--frame)}
+.bar i.low{background:var(--bad)}
+.stats div{background:var(--soft);border:1px solid var(--line);border-radius:6px}
+.stats b{color:var(--red)}
+th{background:var(--soft);color:var(--frame)}
+tr.me td{background:var(--soft);color:var(--red)}
+.p1 .pb{background:var(--sun);color:#3a2a0a}
+.p3 .pb{border-color:var(--sun)}
+.chip{border-color:var(--line)}
+.warm{border-radius:8px;border-left:4px solid var(--red)}
+.warm b{color:var(--red)}
+.warm p{color:var(--viet);font-size:17px}
+.code-big,.count,.hTime{color:var(--red)}
+.link{color:var(--mute)}
+.lcard{border-radius:8px}
+.row .btn{font-size:16px;padding-left:10px;padding-right:10px}
