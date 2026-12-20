@@ -266,3 +266,12 @@ body.wide #host h2{font-size:24px}
 .themeBtn{position:fixed;top:8px;right:8px;z-index:12;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--viet);font:20px/1 var(--sans);display:grid;place-items:center;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .themeBtn small{position:absolute;bottom:-18px;font-size:11px;white-space:nowrap;color:var(--mute);background:var(--bg);padding:0 3px;border-radius:4px}
 body[data-screen=quiz] .themeBtn{display:none}
+
+/* ---- Giai đoạn 3: phản hồi kiểu trang 注释 của slide: cặp ✗ / ✓ và khung "Ghi nhớ" ---- */
+.got{font-size:19px;color:var(--bad);margin:6px 0 2px;overflow-wrap:anywhere}
+.got::before{content:"✗ ";font-weight:700}
+.fb.no .ans{color:var(--ok)}
+.fb.no .ans::before{content:"✓ ";font-weight:700}
+.formula{border:1.5px solid var(--frame);border-radius:6px;padding:8px 12px 10px;margin:4px 0 14px;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+.formula b{display:block;font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--frame);margin-bottom:2px}
+body.wide #hF{font-size:clamp(20px,2vw,26px);margin-bottom:4px}

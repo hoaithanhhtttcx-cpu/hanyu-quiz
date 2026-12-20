@@ -132,7 +132,7 @@ function hostRender(){
   if(q.t==='mc')q.o.forEach((t,j)=>opts.append(el('div','opt hopt'+(rev&&j===q.a?' ok':''),t)));
   else{const pool=el('div','pool');q.w.slice().sort().forEach(t=>pool.append(el('span','tile',t)));opts.append(pool);}
   $('#hAns').classList.toggle('hide',!rev);
-  if(rev){$('#hAnsT').textContent='Đáp án: '+(q.t==='mc'?q.o[q.a]:q.w.join('')+'。');$('#hAnsE').textContent=q.e;$('#hTime').textContent='';}
+  if(rev){$('#hAnsT').textContent='Đáp án: '+(q.t==='mc'?q.o[q.a]:q.w.join('')+'。');$('#hAnsE').textContent=q.e;formulaHost(r.lesson,q);$('#hTime').textContent='';}
   $('#hAnswered').textContent=r.answered+'/'+r.players.length+' bạn đã trả lời';
   $('#hReveal').classList.toggle('hide',rev);
   $('#hNext').classList.toggle('hide',!rev);$('#hNext').textContent=r.qi+1<r.total?'Câu tiếp':'Xem kết quả cuối';
@@ -140,3 +140,5 @@ function hostRender(){
   if(rev)drawRows($('#hTop'),r.players,null,5);
   hostTick();
 }
+/* Khung "Ghi nhớ" trên màn chiếu khi hiện đáp án (công thức trong forms của bài, xem js/data/helpers.js F()). */
+function formulaHost(lesson,q){const L=LESSONS[lesson],t=L&&L.forms&&q.f?L.forms[q.f]:'',b=$('#hF');b.classList.toggle('hide',!t);b.querySelector('span').textContent=t||'';}

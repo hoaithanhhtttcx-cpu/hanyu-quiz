@@ -238,6 +238,8 @@ Phối màu theo slide bài giảng: nền giấy ngà, tiêu đề son đỏ (#
 
 Trang trí hoa mai và trúc (`img/*.svg`, vẽ đơn giản, có bản cho chế độ tối) nằm trong dải riêng ở đầu trang, không đè chữ, và ẩn ở màn làm câu cho học sinh tập trung. Màn chiếu của giáo viên dùng chữ to, đáp án xếp 2×2.
 
+Phản hồi theo kiểu trang 注释 của slide: khi sai hiện "✗ Bạn chọn: …" và "✓ Đáp án: …"; mọi câu có khung "Ghi nhớ" (công thức ngữ pháp). Công thức khai báo một lần trong `forms` của bài và gắn vào câu bằng `F('khoá', câu)` (xem `js/data/lesson16.js`).
+
 Phông tự lưu trong `fonts/` (không gọi Google Fonts khi học sinh mở trang), giấy phép SIL OFL 1.1 kèm theo:
 - **LXGW WenKai** (Khải thư, bản giản thể) cho chữ Hán từ 16px trở lên. Chỉ chứa các chữ đang dùng (~40 KB). Chữ Hán nhỏ hơn 16px dùng phông không chân cho dễ đọc. Dấu câu Trung lấy từ phông máy.
 - **Be Vietnam Pro** cho tiếng Việt.
@@ -310,4 +312,4 @@ Mọi câu hỏi do người soạn tự viết dựa trên điểm ngữ pháp 
 - Làm tiếp các bài khác (13–15 và 18–25) theo cùng khuôn.
 - Chạy thử phòng thi trên Vercel + Upstash thật với cả lớp (mới kiểm bằng máy chủ giả lập), nhất là rewrite `/p/<mã>` của `vercel.json`.
 - Giáo viên duyệt các mẹo "Khởi động" (`tips` trong `js/data/lesson16.js`, `lesson17.js`).
-- Giao diện giai đoạn 3: phản hồi ✗/✓ kèm khung công thức ngữ pháp cho từng câu.
+- Giáo viên duyệt khung "Ghi nhớ" (`forms` trong dữ liệu bài 16, 17).

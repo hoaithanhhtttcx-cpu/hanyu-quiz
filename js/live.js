@@ -159,7 +159,7 @@ function liveShowQ(r){
 function liveWaitFb(t){
   const fb=$('#fb');fb.className='fb wait';
   $('#fbT').textContent=t;
-  $('#stk').replaceChildren();$('#fbA').textContent='';
+  $('#stk').replaceChildren();$('#fbA').textContent='';$('#fbG').classList.add('hide');$('#fbF').classList.add('hide');
   $('#fbE').textContent='Chờ giáo viên hiện đáp án…';$('#fbR').classList.add('hide');$('#fbR').textContent='';$('#next').classList.add('hide');
   fb.classList.remove('hide');
 }
@@ -171,7 +171,7 @@ async function liveFinish(ok,timedOut){
   const q=S.qs[S.i],qi=S.i;
   $('#orderBtns').classList.add('hide');
   LV.log[qi]={q,ok:!timedOut&&ok};
-  LV.ans={qi,ok:!timedOut&&ok,timedOut,pending:!timedOut,pts:0,bonus:0};
+  LV.ans={qi,ok:!timedOut&&ok,timedOut,pending:!timedOut,pts:0,bonus:0,got:timedOut?'':gotText(q)};
   liveWaitFb(timedOut?'Hết giờ':'Đã gửi câu trả lời');
   liveRemember();
   if(timedOut)return;
@@ -196,6 +196,7 @@ function liveReveal(r){
   $('#stk').replaceChildren(makeSticker(ok?'ok':'no',!a||a.timedOut));
   const correct=q.t==='mc'?q.opts.find(o=>o.ok).t:q.w.join('')+'。';
   $('#fbA').textContent=ok?'':'Đáp án: '+correct;$('#fbE').textContent=q.e;
+  fbExtras(q,ok,a&&!a.timedOut&&!a.lost?a.got||'':'');
   $('#sc').textContent=LV.score;
   const rk=(r.ranking||[]).findIndex(x=>x.name.toLowerCase()===LV.name.toLowerCase());
   $('#fbR').textContent=(rk>=0?'Bạn đang hạng '+(rk+1)+'/'+r.ranking.length+' · '+r.ranking[rk].score+' điểm. ':'')+'Chờ giáo viên chuyển câu…';

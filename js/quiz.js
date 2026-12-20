@@ -130,8 +130,23 @@ function finish(ok,timedOut){
   const bonus=ok?Math.min(50,(S.streak-1)*10):0;
   const pts=ok?100+Math.round(50*Math.max(0,1-ms/lim))+bonus:0;
   S.score+=pts;if(ok)S.correct++;S.totalMs+=ms;S.log.push({q,ok,pts,i:S.i});
-  S.done={ok,timedOut,pts,bonus,k:timedOut?-1:S.pickK};
+  S.done={ok,timedOut,pts,bonus,k:timedOut?-1:S.pickK,got:timedOut?'':gotText(q)};
   draftSave();renderFeedback();   // chấm, lưu, rồi mới vẽ: tải lại lúc này không chấm lần hai
+}
+/* Câu trả lời của học sinh dạng chữ (để hiện dòng ✗ khi sai). */
+function gotText(q){
+  if(q.t==='mc')return S.pickK>=0&&q.opts[S.pickK]?q.opts[S.pickK].t:'';
+  return S.picked&&S.picked.length?S.picked.map(i=>q.tiles[i].t).join('')+'。':'';
+}
+/* Khung "Ghi nhớ" (công thức trong forms của bài) vào hộp box: <b>Ghi nhớ</b><span>…</span>. */
+function formulaFill(box,lesson,q){
+  const L=LESSONS[lesson],t=L&&L.forms&&q&&q.f?L.forms[q.f]:'';
+  box.classList.toggle('hide',!t);box.querySelector('span').textContent=t||'';
+}
+/* Phần thêm của khung phản hồi: dòng ✗ (câu học sinh chọn, khi sai) và khung Ghi nhớ. */
+function fbExtras(q,ok,got){
+  const g=$('#fbG');if(g){g.textContent=!ok&&got?'Bạn chọn: '+got:'';g.classList.toggle('hide',ok||!got);}
+  const f=$('#fbF');if(f)formulaFill(f,S.lesson,q);
 }
 /* Vẽ khung phản hồi của câu đang xem theo S.done (dùng cả khi khôi phục sau tải lại). */
 function renderFeedback(){
@@ -143,7 +158,7 @@ function renderFeedback(){
   $('#stk').replaceChildren(makeSticker(ok?'ok':'no',timedOut));
   const correct=q.t==='mc'?q.opts.find(o=>o.ok).t:q.w.join('')+'。';
   $('#fbA').textContent=ok?'':'Đáp án: '+correct;
-  $('#fbE').textContent=q.e;
+  $('#fbE').textContent=q.e;fbExtras(q,ok,S.done.got||'');
   $('#next').textContent=S.i+1<S.qs.length?'Câu tiếp':'Xem kết quả';
   fb.classList.remove('hide');fb.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
