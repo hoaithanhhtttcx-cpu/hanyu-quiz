@@ -159,8 +159,29 @@ function call(handler, { method = 'GET', url = '/api/room', headers = {}, body }
 
   // Phòng đông: tối đa MAX_PLAYERS người, names không vượt quá
   const big = (await st.create(16, limits, 'gv', now)).room.code;
-  for (let i = 0; i < MAX_PLAYERS + 50; i++) await post({ action: 'join', code: big, name: 'Ban so ' + i, pid: 'pid-big-' + i });
+  for (let i = 0; i < MAX_PLAYERS + 50; i++) await post({ action: 'join', code: big, name: 'Ban so ' + i, pid: 'pid-big-' + i }, { 'x-forwarded-for': '10.0.' + (i >> 4) + '.' + i });
   x = await get(big); assert.strictEqual(x.body.names.length, MAX_PLAYERS); assert.strictEqual(x.body.count, MAX_PLAYERS); assert.strictEqual(x.body.names[0], 'Ban so 0');
+
+  // Lọc tên tục, mời ra, giới hạn tốc độ vào phòng
+  const { badName } = require('../api/room');
+  for (const n of ['đm', 'Địt mẹ', 'vcl', 'Lồn', 'dit me may', 'fuck you', '傻逼']) assert.ok(badName(n), 'tên tục: ' + n);
+  for (const n of ['Lan', 'Đỗ Đức Cường', 'Buổi', 'Các', 'Lon', 'Đều', 'Du', 'Nguyễn Thị Vân Linh', 'Cúc']) assert.ok(!badName(n), 'tên thường: ' + n);
+  const kr = (await st.create(16, limits, 'gv', now)).room.code;
+  x = await post({ action: 'join', code: kr, name: 'Đm', pid: 'pid-bad-01' }); assert.strictEqual(x.body.error, 'badname');
+  await post({ action: 'join', code: kr, name: 'Lan', pid: 'pid-lan-k1' });
+  await post({ action: 'join', code: kr, name: 'Lan 2', pid: 'pid-lan-k2' });
+  x = await post({ action: 'rename', code: kr, name: 'Lan', pid: 'pid-lan-k1', newName: 'vcl' }); assert.strictEqual(x.body.error, 'badname');
+  const kroom = await st.load(kr);
+  assert.strictEqual(await st.kick(kroom, 'Lan 2'), null);
+  assert.strictEqual(await st.kick(kroom, 'Không có'), 'player');
+  x = await get(kr); assert.deepStrictEqual(x.body.names, ['Lan']); assert.deepStrictEqual(x.body.kicked, ['lan 2'], 'GET báo tên bị mời ra');
+  x = await post({ action: 'join', code: kr, name: 'LAN 2', pid: 'pid-lan-k2' }); assert.strictEqual(x.body.error, 'kicked', 'bị mời ra thì không vào lại bằng tên đó');
+  x = await post({ action: 'rename', code: kr, name: 'Lan', pid: 'pid-lan-k1', newName: 'Lan 2' }); assert.strictEqual(x.body.error, 'kicked');
+  const rr = (await st.create(16, limits, 'gv', now)).room.code;
+  for (let i = 0; i < 20; i++) { x = await post({ action: 'join', code: rr, name: 'Spam ' + i, pid: 'pid-spam-' + i }, { 'x-forwarded-for': '9.9.9.9' }); assert.ok(x.body.ok); }
+  x = await post({ action: 'join', code: rr, name: 'Spam 20', pid: 'pid-spam-20' }, { 'x-forwarded-for': '9.9.9.9' }); assert.strictEqual(x.code, 429, 'quá 20 tên mới / 10 giây từ một mạng');
+  x = await post({ action: 'join', code: rr, name: 'Spam 0', pid: 'pid-spam-0' }, { 'x-forwarded-for': '9.9.9.9' }); assert.ok(x.body.ok, 'người đã vào thì vào lại không bị tính');
+  x = await post({ action: 'join', code: rr, name: 'Khác', pid: 'pid-khac-01' }, { 'x-forwarded-for': '8.8.8.8' }); assert.ok(x.body.ok, 'mạng khác không bị ảnh hưởng');
 
   x = await call(h, { method: 'PUT' }); assert.strictEqual(x.code, 405);
   x = await post({ action: 'xyz', code }); assert.strictEqual(x.code, 400);

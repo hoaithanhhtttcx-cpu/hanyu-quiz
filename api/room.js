@@ -24,6 +24,7 @@
  * Hash "live" (trường là mã phòng, giá trị {lesson, exp, owner}): các phòng đang mở, để liệt kê phòng của từng
  * giáo viên và để api/practice.js khoá chế độ tự ôn của bài đó cho tới khi phòng kết thúc hoặc hết hạn.
  *
+ * Chống phá: lọc tên tục (badName), tối đa 20 tên mới / 10 giây từ một địa chỉ mạng, giáo viên mời ra (kick, tên vào "room:<mã>:k").
  * Lưu ý: đúng/sai do trình duyệt học sinh chấm rồi gửi lên (giống bảng xếp hạng), nên không chống gian lận triệt để.
  */
 const crypto = require('crypto');
@@ -35,6 +36,25 @@ const GRACE = 2500;             // ms nhận câu trả lời trễ sau khi hế
 const MAX_PLAYERS = 55;
 const LIVE = 'live';
 const rk = c => 'room:' + c, pk = c => 'room:' + c + ':p', ak = (c, i) => 'room:' + c + ':a' + i;
+const kk = c => 'room:' + c + ':k';   // hash tên (viết thường) đã bị giáo viên mời ra: không vào lại bằng tên đó
+const JOIN_MAX = 20, JOIN_WIN = 10;   // tối đa 20 tên mới từ cùng một địa chỉ mạng trong 10 giây (cả lớp chung wifi vẫn đủ)
+const clientIp = req => String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '').split(',')[0].trim() || 'unknown';
+
+/* Lọc tên tục: từ có dấu (so nguyên từ), từ viết tắt không dấu (so nguyên từ), cụm viết liền, và vài cụm tiếng Trung.
+   Không so "lon", "cac", "deo", "buoi" không dấu vì trùng tên/từ bình thường. */
+const BAD_VI = ['lồn', 'cặc', 'buồi', 'đéo', 'đụ', 'địt', 'đĩ', 'cứt', 'ỉa', 'đái'];
+const BAD_ASCII = ['dm', 'dcm', 'dkm', 'dmm', 'đm', 'đcm', 'đkm', 'vcl', 'vkl', 'vl', 'cl', 'clm', 'clgt', 'fuck', 'fck', 'shit', 'bitch', 'ditme', 'cailon'];
+const BAD_JOINED = ['ditme', 'ditmia', 'ditcon', 'dumay', 'dume', 'cailon', 'fuck', 'shit', 'bitch', 'occho'];
+const BAD_ZH = ['操你', '傻逼', '妈的', '他妈', '屌', '鸡巴', '肏'];
+const strip = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+function badName(name) {
+  const low = String(name || '').toLowerCase().normalize('NFC');
+  if (BAD_ZH.some(w => low.includes(w))) return true;
+  const toks = low.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (toks.some(t => BAD_VI.includes(t) || BAD_ASCII.includes(t) || BAD_ASCII.includes(strip(t)))) return true;
+  const joined = strip(low).replace(/[^a-z0-9]/g, '');
+  return BAD_JOINED.some(w => joined.includes(w));
+}
 
 const clean = s => String(s == null ? '' : s).replace(/[|<>]/g, '').trim().slice(0, 20);
 const getCode = v => (/^\d{4}$/.test(String(v || '')) ? String(v) : null);
@@ -137,7 +157,18 @@ function store(redis) {
     return { ...pub(room, now), owner: room.owner || '', players, answered };
   }
   const count = async code => (await redis.hlen(pk(code))) || 0;
-  return { load, save, openRooms, create, control, hostView, count };
+  /* Giáo viên mời một bạn ra: xoá khỏi danh sách và ghi tên vào danh sách cấm của phòng. */
+  async function kick(room, name) {
+    const field = clean(name).toLowerCase();
+    if (!field) return 'name';
+    if (!(await redis.hget(pk(room.code), field))) return 'player';
+    await redis.hdel(pk(room.code), field);
+    await redis.hset(kk(room.code), { [field]: '1' });
+    await redis.expire(kk(room.code), TTL);
+    return null;
+  }
+  const kicked = async code => Object.keys((await redis.hgetall(kk(code))) || {});
+  return { load, save, openRooms, create, control, hostView, count, kick, kicked };
 }
 
 /* Trạng thái gửi về sau join/rename (không qua CDN): lúc chờ thì kèm danh sách tên. */
@@ -168,6 +199,8 @@ function makeHandler(getRedis, clock) {
           out.names = lobbyNames(await redis.hgetall(pk(code)));
           out.count = out.names.length;
         } else out.count = await st.count(code);
+        const k = await st.kicked(code);
+        if (k.length) out.kicked = k;   // máy của bạn bị mời ra tự nhận ra và rời phòng
         return res.status(200).json(out);
       }
 
@@ -186,10 +219,15 @@ function makeHandler(getRedis, clock) {
         if (!okPid(b.pid)) return res.status(400).json({ ok: false, error: 'pid' });
         if (room.state === 'end') return res.status(409).json({ ok: false, error: 'ended' });
         const field = name.toLowerCase();
+        if (await redis.hget(kk(code), field)) return res.status(409).json({ ok: false, error: 'kicked' });
         let me = parseJSON(await redis.hget(pk(code), field));
         if (me && me.pid !== b.pid) return res.status(409).json({ ok: false, error: 'name-taken' });
         if (!me) {
           if (room.state !== 'lobby') return res.status(409).json({ ok: false, error: 'started' });   // đã bấm Bắt đầu: khoá tên mới
+          if (badName(name)) return res.status(400).json({ ok: false, error: 'badname' });
+          const rl = 'rj:' + code + ':' + crypto.createHash('sha256').update(clientIp(req)).digest('hex').slice(0, 16);
+          const n = await redis.incr(rl); if (n === 1) await redis.expire(rl, JOIN_WIN);
+          if (n > JOIN_MAX) return res.status(429).json({ ok: false, error: 'slow' });
           if ((await st.count(code)) >= MAX_PLAYERS) return res.status(409).json({ ok: false, error: 'full' });
           me = { name, pid: b.pid, score: 0, correct: 0, streak: 0, best: 0, time: 0, lq: -1, t: now };
           await redis.hset(pk(code), { [field]: JSON.stringify(me) });
@@ -213,6 +251,8 @@ function makeHandler(getRedis, clock) {
         const me = parseJSON(await redis.hget(pk(code), old));
         if (!me || me.pid !== b.pid) return res.status(403).json({ ok: false, error: 'player' });
         const field = name.toLowerCase();
+        if (badName(name)) return res.status(400).json({ ok: false, error: 'badname' });
+        if (await redis.hget(kk(code), field)) return res.status(409).json({ ok: false, error: 'kicked' });
         me.name = name;
         if (field === old) await redis.hset(pk(code), { [field]: JSON.stringify(me) });   // chỉ đổi hoa/thường
         else {
@@ -265,3 +305,4 @@ module.exports.getCode = getCode;
 module.exports.realRedis = realRedis;
 module.exports.LEAD = LEAD;
 module.exports.MAX_PLAYERS = MAX_PLAYERS;
+module.exports.badName = badName;

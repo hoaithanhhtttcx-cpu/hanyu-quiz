@@ -287,3 +287,8 @@ body.wide #hF{font-size:clamp(20px,2vw,26px);margin-bottom:4px}
 .switch:disabled{opacity:.5}
 details.card summary{cursor:pointer;font-weight:700;color:var(--viet);min-height:28px}
 #qrlink{min-width:0}
+/* Nút ✕ mời học sinh ra khỏi phòng (phòng chờ của giáo viên) */
+#hNames .chip{display:inline-flex;align-items:center;gap:6px;padding-right:4px}
+.kick{border:0;background:transparent;color:var(--ink);opacity:.65;font:inherit;font-size:.85em;line-height:1;padding:4px 6px;border-radius:99px;cursor:pointer}
+.kick:hover,.kick:focus-visible{background:var(--line);color:var(--bad);opacity:1}
+.kick.sure{background:var(--bad);color:#fff;font-weight:700;opacity:1}

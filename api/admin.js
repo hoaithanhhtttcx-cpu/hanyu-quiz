@@ -22,6 +22,7 @@
  *   GET  ?a=room&code=1234              -> trạng thái cho giáo viên (danh sách tên, số bạn đã trả lời)
  *   POST {action:'createRoom', lesson, limits}  -> mở phòng; tự đóng các phòng cũ còn mở của mình (closed)
  *   POST {action:'start'|'reveal'|'next'|'end'|'closeRoom', code, qi}  -> điều khiển phòng của mình
+ *   POST {action:'kick', code, name}            -> mời một bạn ra khỏi phòng (không vào lại bằng tên đó)
  *   POST {action:'practice', lesson, open}      -> mở/khoá bài cho tự ôn
  *   POST {action:'clearBoard', lesson}          -> xoá bảng xếp hạng của một bài
  *   POST {action:'password', old, password}     -> đổi mật khẩu của mình
@@ -186,14 +187,17 @@ function makeHandler(getRedis, clock) {
         }
         return send(200, { ok: true, code: c.room.code, closed, room: await st.hostView(c.room, now) });
       }
-      if (['room', 'start', 'reveal', 'next', 'end', 'closeRoom'].includes(action)) {
+      if (['room', 'start', 'reveal', 'next', 'end', 'closeRoom', 'kick'].includes(action)) {
         if (action !== 'room' && req.method !== 'POST') return bad(405, 'method');
         const code = room.getCode(action === 'room' ? q.get('code') : b.code);
         if (!code) return bad(400, 'code');
         const r = await st.load(code);
         if (!r) return bad(404, 'room');
         if (!mine(r)) return bad(403, 'owner');
-        if (action !== 'room') {
+        if (action === 'kick') {
+          const err = await st.kick(r, b.name);
+          if (err) return bad(err === 'player' ? 404 : 400, err);
+        } else if (action !== 'room') {
           const err = await st.control(r, action === 'closeRoom' ? 'end' : action, b.qi, now);
           if (err) return bad(409, err);
         }

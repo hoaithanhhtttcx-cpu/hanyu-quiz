@@ -89,6 +89,14 @@ function hostAuto(){
   const r=HV.room;if(!r||r.state!=='question'||HV.busy)return;
   if(hNow()>r.qEnd+300||(r.players.length&&r.answered>=r.players.length&&hNow()>=r.qStart))hostAct('reveal');
 }
+/* Mời một bạn ra khỏi phòng: bấm ✕ hai lần (lần đầu hỏi lại) để tránh bấm nhầm. */
+async function hostKick(name,x){
+  if(!x.dataset.sure){x.dataset.sure='1';x.textContent='Mời ra?';x.classList.add('sure');setTimeout(()=>{if(x.isConnected){delete x.dataset.sure;x.textContent='✕';x.classList.remove('sure');}},3000);return;}
+  x.disabled=true;
+  const r=await adminApi('POST',null,{action:'kick',code:HV.code,name});
+  if(r.ok){HV.room=r.body.room;hostRender();$('#hMsg').textContent='Đã mời '+name+' ra khỏi phòng.';}
+  else{x.disabled=false;$('#hMsg').textContent=r.status===0?'Mất kết nối máy chủ.':'Không mời ra được (mã '+r.status+').';}
+}
 async function hostAct(action){
   if(HV.busy||!HV.room)return;HV.busy=true;
   const r=await adminApi('POST',null,{action,code:HV.code,qi:HV.room.qi});
@@ -112,7 +120,10 @@ function hostRender(){
   if(r.state==='lobby'){
     $('#hLobby').classList.remove('hide');
     $('#hCount').textContent=r.players.length;
-    const box=$('#hNames');box.replaceChildren(...r.players.map(p=>el('span','chip',p.name)));
+    const box=$('#hNames');box.replaceChildren(...r.players.map(p=>{
+      const c=el('span','chip',p.name),x=el('button','kick','✕');
+      x.type='button';x.title='Mời '+p.name+' ra khỏi phòng';x.setAttribute('aria-label',x.title);
+      x.onclick=()=>hostKick(p.name,x);c.append(x);return c;}));
     $('#hStart').disabled=!r.players.length;
     return;
   }

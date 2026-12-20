@@ -69,7 +69,7 @@ async function liveJoin(){
   if(!r.ok){
     const e=r.body.error;
     if(e==='started'){$('#jMsg').innerHTML='Phòng đã bắt đầu thi, không vào thêm được. Bạn có thể ôn lại bài này ở <a class="link" href="'+pageUrl('ontap')+'">trang Ôn tập</a> sau giờ học.';return;}
-    $('#jMsg').textContent=e==='name-taken'?'Tên này đã có bạn khác dùng. Thêm họ hoặc lớp, ví dụ "Lan 12A".':e==='ended'?'Phòng này đã kết thúc.':e==='full'?'Phòng đã đủ người.':r.status===404?'Phòng đã đóng.':'Không vào được phòng. Thử lại.';
+    $('#jMsg').textContent=e==='name-taken'?'Tên này đã có bạn khác dùng. Thêm họ hoặc lớp, ví dụ "Lan 12A".':e==='ended'?'Phòng này đã kết thúc.':e==='full'?'Phòng đã đủ người.':e==='kicked'?'Giáo viên đã mời tên này ra khỏi phòng.':e==='badname'?'Tên này không phù hợp. Hãy dùng tên thật của bạn.':e==='slow'?'Đang có quá nhiều người vào cùng lúc. Chờ vài giây rồi bấm lại.':r.status===404?'Phòng đã đóng.':'Không vào được phòng. Thử lại.';
     return;
   }
   LV.name=r.body.me.name;LV.pid=pid;LV.score=r.body.me.score||0;LV.qi=-1;LV.revealed=-1;LV.ans=null;LV.log={};LV.seen=-9;LV.ended=false;
@@ -121,9 +121,11 @@ async function livePoll(){
   if(LV.on)LV.poll=setTimeout(livePoll,pollMs());
 }
 /* Lỗi lẻ một lần thì thôi; từ lần thứ hai liên tiếp hiện dòng "Mất kết nối", màn hình giữ nguyên, vẫn thử lại. */
+function liveKicked(){liveStop();lsSet(LIVE_KEY,null);liveWait('Bạn đã được mời ra khỏi phòng','','Giáo viên đã mời bạn ra khỏi phòng này.');}
 function liveFail(){LV.fails++;if(LV.fails>=2)liveConn(true);}
 function liveConn(on){const c=$('#jConn');if(c)c.classList.toggle('hide',!on);}
 function liveApply(r){
+  if(Array.isArray(r.kicked)&&LV.name&&r.kicked.includes(LV.name.toLowerCase())){liveKicked();return;}
   const stg=liveStage(r);if(stg<LV.seen)return;LV.seen=stg;
   if(typeof r.now==='number')LV.off=r.now-Date.now();
   LV.room=r;clearTimeout(LV.wake);
@@ -180,6 +182,7 @@ async function liveFinish(ok,timedOut){
   const a=LV.ans;if(!a||a.qi!==qi)return;
   a.pending=false;
   if(r.ok){a.pts=r.body.pts;a.bonus=r.body.bonus;LV.score=r.body.score;}
+  else if(r.body.error==='player'){liveKicked();return;}
   else if(r.body.error!=='answered'){a.lost=true;a.ok=false;LV.log[qi].ok=false;}
   liveRemember();
   if(LV.revealed===qi)liveReveal(LV.room);
@@ -303,7 +306,7 @@ async function liveRename(){
   $('#jRenGo').disabled=false;
   if(!r.ok){
     const e=r.body.error;
-    msg.textContent=e==='name-taken'?'Tên này đã có bạn khác dùng. Thêm họ hoặc lớp, ví dụ "Lan 12A".':e==='state'?'Giáo viên đã bắt đầu, không đổi tên được nữa.'
+    msg.textContent=e==='name-taken'?'Tên này đã có bạn khác dùng. Thêm họ hoặc lớp, ví dụ "Lan 12A".':e==='badname'?'Tên này không phù hợp. Hãy dùng tên thật của bạn.':e==='kicked'?'Tên này đã bị giáo viên mời ra, chọn tên khác.':e==='state'?'Giáo viên đã bắt đầu, không đổi tên được nữa.'
       :e==='name'?'Nhập tên mới.':r.status===404?'Phòng đã đóng.':'Không đổi được tên. Thử lại.';
     return;
   }
