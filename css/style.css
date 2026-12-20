@@ -10,7 +10,10 @@
 --sans:"HQ Viet",system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
 --font:"HQ Viet","HQ Kai","KaiTi","STKaiti",system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
 /* Chế độ tối "giấy đêm": nền nâu sẫm, chữ ngà, son đỏ sáng lên cho đủ tương phản. */
-@media (prefers-color-scheme:dark){:root{--bg:#17130f;--card:#201a14;--ink:#f4ecdf;--viet:#e8dfd0;--mute:#ab9f8d;--line:#3d3329;--red:#ec8b7c;--red-ink:#17130f;--gold:#ec8b7c;--ok:#78c99a;--okbg:#18291e;--bad:#ff958a;--badbg:#36201c;--soft:#2a221a;--frame:#c7aa92;--plum:#e8788a;--sun:#e9c46a}}
+/* Chế độ tối theo máy, trừ khi người dùng chọn "Sáng" bằng nút (html[data-theme]); chọn "Tối" thì luôn tối. */
+:root{color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#17130f;--card:#201a14;--ink:#f4ecdf;--viet:#e8dfd0;--mute:#ab9f8d;--line:#3d3329;--red:#ec8b7c;--red-ink:#17130f;--gold:#ec8b7c;--ok:#78c99a;--okbg:#18291e;--bad:#ff958a;--badbg:#36201c;--soft:#2a221a;--frame:#c7aa92;--plum:#e8788a;--sun:#e9c46a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#17130f;--card:#201a14;--ink:#f4ecdf;--viet:#e8dfd0;--mute:#ab9f8d;--line:#3d3329;--red:#ec8b7c;--red-ink:#17130f;--gold:#ec8b7c;--ok:#78c99a;--okbg:#18291e;--bad:#ff958a;--badbg:#36201c;--soft:#2a221a;--frame:#c7aa92;--plum:#e8788a;--sun:#e9c46a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--viet);font:16px/1.55 var(--font)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -217,7 +220,8 @@ tr.me td{background:var(--soft);color:var(--red)}
    Dải trang trí có chỗ riêng ở đầu trang (không đè chữ); ẩn ở màn làm câu và khi máy chiếu đang hiện câu hỏi. */
 .deco{height:58px;margin:-12px -16px 0;pointer-events:none;
   background:url(../img/plum.svg) no-repeat right -8px top -6px/auto 78px,url(../img/bamboo.svg) no-repeat left 6px top -30px/auto 96px}
-@media (prefers-color-scheme:dark){.deco{background-image:url(../img/plum-dark.svg),url(../img/bamboo-dark.svg)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .deco{background-image:url(../img/plum-dark.svg),url(../img/bamboo-dark.svg)}}
+:root[data-theme=dark] .deco{background-image:url(../img/plum-dark.svg),url(../img/bamboo-dark.svg)}
 body[data-screen=quiz] .deco,body:has(#hQ:not(.hide)) .deco{display:none}
 .deco+section h1,.deco+section .back{margin-top:0}
 .cn{font-weight:400;font-size:18px;color:var(--mute);margin-left:4px}
@@ -257,3 +261,8 @@ body.wide #hTop th,body.wide #hBoard th{font-size:14px}
 body.wide #host .pn{font-size:22px}
 body.wide #host .ps{font-size:16px}
 body.wide #host h2{font-size:24px}
+
+/* Nút chuyển giao diện (js/theme.js): góc trên bên phải, không có ở màn làm câu. */
+.themeBtn{position:fixed;top:8px;right:8px;z-index:12;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--viet);font:20px/1 var(--sans);display:grid;place-items:center;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.themeBtn small{position:absolute;bottom:-18px;font-size:11px;white-space:nowrap;color:var(--mute);background:var(--bg);padding:0 3px;border-radius:4px}
+body[data-screen=quiz] .themeBtn{display:none}

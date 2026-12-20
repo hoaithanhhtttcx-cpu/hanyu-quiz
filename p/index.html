@@ -7,6 +7,7 @@
 <!-- /p/1234/ (có "/" cuối) làm hỏng đường dẫn "../": bỏ "/" cuối trước khi nạp gì -->
 <script>if(/\/p\/[^/]+\/$/.test(location.pathname))location.replace(location.pathname.slice(0,-1)+location.search+location.hash);</script>
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/theme.js"></script>
 </head>
 <body>
 <div id="jConn" class="conn hide" role="status" aria-live="polite">Mất kết nối, đang thử lại…</div>

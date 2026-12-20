@@ -691,7 +691,7 @@ const noOverflowNames = n => Array.from({ length: n }, (_, i) => 'Hocsinhtenrata
   { // T38
     const scripts = f => [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => m[1].replace(/^(\.\.\/)+/, ''));
     const G = scripts('index.html'), P = scripts('p/index.html'), O = scripts('on-tap/index.html'), T = scripts('giao-vien/index.html');
-    chk('T38: cổng chỉ nạp util, router, gate', G.join() === 'js/util.js,js/router.js,js/gate.js', G);
+    chk('T38: cổng chỉ nạp theme, util, router, gate', G.join() === 'js/theme.js,js/util.js,js/router.js,js/gate.js', G);
     chk('T38: phòng không nạp practice/ontap/result/leaderboard', !P.some(s => /practice|ontap|result|leaderboard|gate/.test(s)), P);
     chk('T38: ôn tập không nạp live/room/host/gate', !O.some(s => /live|room|host|gate|teacher/.test(s)), O);
     const fnOf = f => [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/^(?:async\s+)?function\s+(\w+)|^const\s+(\w+)\s*=/gm)].map(m => m[1] || m[2]);

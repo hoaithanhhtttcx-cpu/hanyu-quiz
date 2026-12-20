@@ -234,7 +234,7 @@ Dữ liệu: hash Redis `accounts` (tên đăng nhập → vai trò, muối, m�
 
 ## Giao diện và phông chữ
 
-Phối màu theo slide bài giảng: nền giấy ngà, tiêu đề son đỏ (#8A1C1C), chữ Việt mực xanh (#1C2E4A), đúng xanh lá (#0B5D2A), sai đỏ (#A30F0F), khung nâu (#6B4A3A). Chế độ tối "giấy đêm" theo cài đặt máy. Biến màu ở đầu `css/style.css`; mọi cặp màu chữ/nền đạt tương phản WCAG AA.
+Phối màu theo slide bài giảng: nền giấy ngà, tiêu đề son đỏ (#8A1C1C), chữ Việt mực xanh (#1C2E4A), đúng xanh lá (#0B5D2A), sai đỏ (#A30F0F), khung nâu (#6B4A3A). Chế độ tối "giấy đêm" theo cài đặt máy; nút tròn ở góc trên (trừ màn làm câu) đổi lần lượt Tự động → Sáng → Tối và nhớ lựa chọn trên máy (`js/theme.js`). Biến màu ở đầu `css/style.css`; mọi cặp màu chữ/nền đạt tương phản WCAG AA.
 
 Trang trí hoa mai và trúc (`img/*.svg`, vẽ đơn giản, có bản cho chế độ tối) nằm trong dải riêng ở đầu trang, không đè chữ, và ẩn ở màn làm câu cho học sinh tập trung. Màn chiếu của giáo viên dùng chữ to, đáp án xếp 2×2.
 
@@ -310,5 +310,4 @@ Mọi câu hỏi do người soạn tự viết dựa trên điểm ngữ pháp 
 - Làm tiếp các bài khác (13–15 và 18–25) theo cùng khuôn.
 - Chạy thử phòng thi trên Vercel + Upstash thật với cả lớp (mới kiểm bằng máy chủ giả lập), nhất là rewrite `/p/<mã>` của `vercel.json`.
 - Giáo viên duyệt các mẹo "Khởi động" (`tips` trong `js/data/lesson16.js`, `lesson17.js`).
-- Nút chuyển sáng/tối (Tự động → Sáng → Tối, nhớ lựa chọn) ở góc trên mọi trang trừ màn làm câu.
 - Giao diện giai đoạn 3: phản hồi ✗/✓ kèm khung công thức ngữ pháp cho từng câu.
