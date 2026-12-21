@@ -101,7 +101,7 @@ function parseWorkbook(sheets){
   const rows=qsh.rows;let hr=rows.findIndex(r=>r&&norm(r[0])==='Dạng');
   if(hr<0){add('err',qsh.name,'','Không thấy dòng tiêu đề (ô "Dạng"). Đừng xoá hay đổi tên dòng tiêu đề của file mẫu.');return{lesson:null,issues,stats:null};}
   const H=rows[hr].map(norm),ci=h=>{h=h.toLowerCase();const k=H.findIndex(x=>x.toLowerCase()===h);return k>=0||h.length<2?k:H.findIndex(x=>x.toLowerCase().startsWith(h));};
-  const C={kind:0,de:ci('Đề'),A:ci('A'),B:ci('B'),C:ci('C'),D:ci('D'),ans:ci('Đáp án'),w:ci('Mảnh ghép'),alt:ci('Cách xếp khác'),e:ci('Giải thích'),f:ci('Ghi nhớ'),lim:ci('Thời gian'),src:ci('Nguồn')};
+  const C={kind:0,de:ci('Đề'),A:ci('A'),B:ci('B'),C:ci('C'),D:ci('D'),ans:ci('Đáp án'),w:ci('Mảnh ghép'),alt:ci('Cách xếp khác'),e:ci('Giải thích'),f:ci('Ghi nhớ'),lim:ci('Thời gian'),src:ci('Trang giáo trình')>=0?ci('Trang giáo trình'):ci('Nguồn')};
   const qs=[],count={};KINDS.forEach(k=>count[k]=0);
   for(let i=hr+1;i<rows.length;i++){
     const r=rows[i]||[],g=c=>c>=0?norm(r[c]):'',line=i+1,err=(m,fix)=>add('err',qsh.name,line,m,fix),warn=(m,fix)=>add('warn',qsh.name,line,m,fix);
@@ -204,9 +204,14 @@ const deacc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').rep
 const HDR=/^\s*(#{0,6})\s*(BÀI|BAI|KHỞI ĐỘNG|KHOI DONG|GHI NHỚ|GHI NHO|CÂU|CAU)(?![\p{L}\d])[\s.:：]*(.*)$/iu;
 function splitBlocks(text){
   const out=[];let cur=null;
-  String(text||'').replace(/\r\n?/g,'\n').split('\n').forEach(raw=>{
-    if(/^\s*```/.test(raw))return;   // khung mã của AI
-    const line=raw.replace(/\*\*/g,'').replace(/^\s*>\s?/,'').replace(/\s+$/,'');
+  /* AI thường để bài trong khung mã ```: khi đó bỏ mọi chữ ngoài khung (lời chào, lời bình), kẻo dính vào câu cuối. */
+  const lines=String(text||'').replace(/\r\n?/g,'\n').split('\n'),inF=[];let f=false;
+  lines.forEach(l=>{if(/^\s*```/.test(l)){f=!f;inF.push(null);}else inF.push(f);});
+  const clean=raw=>raw.replace(/\*\*/g,'').replace(/^\s*>\s?/,'').replace(/\s+$/,'');
+  const onlyF=lines.some((l,i)=>inF[i]&&/^\s*#/.test(clean(l))&&HDR.test(clean(l)));
+  lines.forEach((raw,i)=>{
+    if(inF[i]===null||(onlyF&&!inF[i]))return;
+    const line=clean(raw);
     const m=HDR.exec(line);
     if(m){
       const t=deacc(m[2]),rest=m[3].trim(),hashed=m[1].length>0;
@@ -246,7 +251,8 @@ function parseAiText(text){
       let m=/^\s*(?:[-•]\s*)?([^:：]{1,20}?)\s*[:：]\s*(.*)$/.exec(l),k=m&&FIELD[deacc(m[1])];
       if(!k){const o=/^\s*([ABCD])\s*[.)．、]\s*(.*)$/.exec(l);if(o){k=o[1];m=[0,0,o[2]];}}
       if(k){f[k]=m[2].trim();last=k;}
-      else if(last&&l.trim())f[last]=(f[last]?f[last]+' ':'')+l.trim();
+      else if(!l.trim())last=null;   // sau dòng trống: chữ không có nhãn là lời bình của AI, bỏ
+      else if(last)f[last]=(f[last]?f[last]+' ':'')+l.trim();
     });
     if(/^[(\[]?(khong|khong co|none|n\/a|-|—)[)\]]?\.?$/.test(deacc(f.alt||'')))f.alt='';   // AI ghi "Cách khác: không có"
     const ans=(f.ans||'').trim(),am=/^\(?([ABCDabcd])(?![\p{L}\d])/u.exec(ans),byText=['A','B','C','D'].find(k=>f[k]&&f[k]===ans);

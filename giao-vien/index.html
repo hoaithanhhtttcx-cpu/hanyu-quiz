@@ -81,16 +81,21 @@
 <div class="tab hide" data-panel="bai">
 <div class="card srv" id="gateCard">
     <div class="top"><h2 style="margin:0">Bài học</h2></div>
-    <div class="row lessonTools">
-      <label class="btn small" id="impPick" tabindex="0">⬆ Tải bài lên<input type="file" id="impFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
-      <button class="btn small" id="aiOpen" type="button">🤖 Soạn bằng AI</button>
-      <a class="btn small ghost" id="impTpl" href="../mau/mau-soan-bai.xlsx" download="mau-soan-bai.xlsx">⬇ File mẫu</a>
+    <div id="aiResume" class="aiResume hide" aria-live="polite"></div>
+    <div class="pathCards" id="pathCards">
+      <button class="pathCard main" id="aiOpen" type="button"><span class="ic" aria-hidden="true">🤖</span><b>Soạn bằng AI</b><span class="note">Dễ nhất: gửi giáo trình cho ChatGPT, Gemini…, web kiểm tra giúp từng câu</span><span class="btn small pathGo">Bắt đầu →</span></button>
+      <div class="pathCard"><span class="ic" aria-hidden="true">📄</span><b>Soạn bằng Excel</b><span class="note">Cho ai quen Excel: điền file mẫu rồi tải lên (hoặc kéo file vào đây)</span>
+        <span class="row lessonTools">
+          <label class="btn small" id="impPick" tabindex="0">⬆ Tải file lên<input type="file" id="impFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+          <a class="btn small ghost" id="impTpl" href="../mau/mau-soan-bai.xlsx" download="mau-soan-bai.xlsx">⬇ File mẫu</a>
+        </span>
+      </div>
     </div>
-    <p class="note" style="margin-top:4px">Soạn bài trong file Excel mẫu rồi bấm <b>Tải bài lên</b> (hoặc kéo file vào đây), hoặc bấm <b>Soạn bằng AI</b> để nhờ ChatGPT, Gemini… soạn từ giáo trình. Muốn sửa một bài: bấm <b>Tải về để sửa</b> ở bài đó, sửa trong Excel rồi tải lên lại. Bài dùng chung cả tổ.</p>
     <div id="impDrop" class="dropzone hide">Thả file Excel vào đây</div>
     <div id="ai" class="hide aiPanel"></div>
     <div id="imp" class="hide"></div>
     <div id="lessonList">
+      <h3 class="listH">Các bài đang có</h3>
       <p class="note" id="practiceNote" style="margin:10px 0 4px"><b>Mở cho ôn tập</b>: bài mới mặc định khoá, học sinh chỉ làm được trong phòng thi bạn mở. Bật công tắc để học sinh tự làm ở trang Ôn tập ở nhà. Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
       <div id="gateRows"></div>
     </div>

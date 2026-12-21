@@ -67,17 +67,12 @@ function buildPrompt(o){
   L.push('');
   L.push('THÔNG TIN BÀI');
   L.push('- Số bài: '+(o.n||'[số bài, 13–25]'));
-  L.push('- Tên bài: '+(name||'[tên bài, ví dụ 被字句]'));
+  L.push('- Tên bài: '+(name||'lấy theo giáo trình, viết bằng chữ Hán, ngắn, ví dụ 被字句'));
   L.push('- Trình độ học sinh: '+(o.level||DEF.level));
-  L.push('- Điểm ngữ pháp cần luyện: '+(points?'\n'+points.split(/\n+/).map(s=>'  • '+s.replace(/^[-•*]\s*/,'')).join('\n'):'[chưa ghi, xem BƯỚC 1]'));
+  L.push('- Điểm ngữ pháp cần luyện: '+(points?'\n'+points.split(/\n+/).filter(s=>s.trim()).map(s=>'  • '+s.trim().replace(/^[-•*]\s*/,'')).join('\n'):'các điểm ngữ pháp chính trong giáo trình tôi gửi; mỗi điểm có câu luyện, tập trung vào lỗi người Việt hay mắc'));
   L.push('- Số câu: '+total+' câu = '+c.tn+' Trắc nghiệm, '+c.sx+' Sắp xếp, '+c.sc+' Sửa câu sai, '+c.dt+' Điền từ. Đánh số liền từ 1, xếp theo đúng thứ tự dạng đó.');
   if(String(o.note||'').trim())L.push('- Ghi chú thêm của giáo viên: '+String(o.note).trim());
   L.push('');
-  if(!points){
-    L.push('BƯỚC 1 (làm trước): đọc tài liệu, liệt kê các điểm ngữ pháp chính của bài và 3–5 lỗi người Việt hay mắc với mỗi điểm. Dừng lại chờ tôi xác nhận, CHƯA soạn câu hỏi.');
-    L.push('BƯỚC 2 (sau khi tôi xác nhận): soạn bài theo đúng quy tắc và định dạng dưới đây.');
-    L.push('');
-  }
   L.push('QUY TẮC');
   RULES.forEach((r,i)=>L.push((i+1)+'. '+r));
   L.push('');
@@ -86,6 +81,8 @@ function buildPrompt(o){
   L.push('```');
   L.push(FORMAT);
   L.push('```');
+  L.push('');
+  L.push('Soạn luôn cả bài trong một lần trả lời, không hỏi lại. Nếu bị ngắt giữa chừng, khi tôi nhắn "tiếp" thì viết tiếp từ khối #CÂU đang dở.');
   L.push('');
   L.push('TRƯỚC KHI GỬI, TỰ KIỂM TRA: đủ số câu từng dạng; mỗi câu chỉ một đáp án đúng; không có chữ phồn thể; mỗi câu Điền từ có ____; mỗi câu Sắp xếp ghép lại đúng câu tiếng Trung tự nhiên; mã "ghi nhớ" của mỗi câu có trong #GHI NHỚ.');
   return L.join('\n');

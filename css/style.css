@@ -333,29 +333,73 @@ label.btn{cursor:pointer;text-align:center}
 .impBtns{gap:8px;flex-wrap:wrap;margin-top:14px}
 .impBtns .btn{flex:none;width:auto}
 .lessonTools .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;box-sizing:border-box;margin:0}
-/* Soạn bằng AI (js/ai-admin.js) */
+/* Soạn bằng AI (js/ai-admin.js): từng bước, mỗi màn hình một việc */
+.pathCards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+@media (max-width:560px){.pathCards{grid-template-columns:1fr}}
+.pathCard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);color:var(--ink);font:inherit}
+button.pathCard{cursor:pointer}
+.pathCard.main{border:2px solid var(--red);background:var(--soft)}
+.pathCard.main:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.pathCard .ic{font-size:28px;line-height:1}
+.pathCard b{font-size:18px;color:var(--red)}
+.pathCard .lessonTools{margin-top:6px}
+.listH{margin:18px 0 6px;font-size:16px}
+.aiResume{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1.5px solid var(--sun);border-radius:10px;padding:10px 12px;margin:12px 0 0;background:var(--soft);font-weight:600}
+.aiResume .btn{flex:none;width:auto}
 .aiPanel{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--soft)}
 .aiHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .aiHead h3{margin:0}
 .aiHead .btn{flex:none;width:auto}
-.aiStep{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
-.aiStep h4{margin:0 0 8px;color:var(--red)}
-.aiGrid{display:grid;grid-template-columns:1fr 2fr;gap:8px 12px}
-.aiGrid.four{grid-template-columns:repeat(4,1fr)}
-.aiGrid.even{grid-template-columns:1fr 1fr}
-@media (max-width:560px){.aiGrid,.aiGrid.even{grid-template-columns:1fr}.aiGrid.four{grid-template-columns:1fr 1fr}}
+.wizSteps{display:flex;gap:4px;list-style:none;padding:0;margin:12px 0 4px;counter-reset:w}
+.wizSteps li{flex:1;counter-increment:w;font-size:13px;color:var(--mute);text-align:center;border-top:4px solid var(--line);padding-top:6px}
+.wizSteps li::before{content:counter(w) ". "}
+.wizSteps li.done{border-color:var(--ok);color:var(--ok)}
+.wizSteps li.now{border-color:var(--red);color:var(--red);font-weight:700}
+@media (max-width:560px){.wizSteps li{font-size:0}.wizSteps li::before{font-size:13px}.wizSteps li.now{font-size:13px}}
+.wizBody h4{font-size:20px;margin:14px 0 10px;color:var(--ink)}
+.bigNum{width:9em;min-height:60px;font:inherit;font-size:30px;font-weight:700;text-align:center;border:2px solid var(--red);border-radius:12px;background:var(--card);color:var(--ink);box-sizing:border-box}
+.aiHint{margin:8px 0 4px}
+.aiHint.bad,.aiFlash.bad{color:var(--bad)}
+.aiOpt{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.aiOpt>summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.aiOpt[open]>summary{margin-bottom:8px}
+.aiOpt .aiField{margin-top:8px}
+.aiGrid.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:560px){.aiGrid.four{grid-template-columns:1fr 1fr}}
 .aiField{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
-.aiField.wide{margin-top:8px}
 .aiField span{color:var(--mute);font-weight:600}
-.aiField input[type=number],.aiField input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:8px 12px;box-sizing:border-box}
+.aiField input[type=number],.aiField input[type=text],.stepBox input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:8px 12px;box-sizing:border-box}
 .aiArea{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:10px 12px;resize:vertical}
 .aiArea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
-.aiSub{margin:10px 0 4px}
-.aiRow{gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
-.aiRow .btn{flex:none;width:auto}
+.aiNav{gap:8px;flex-wrap:wrap;margin:14px 0 4px;align-items:center}
+.aiNav .btn{flex:none;width:auto}
+.btn.bigBtn{font-size:18px;min-height:52px;padding:10px 22px;width:auto;margin:0;line-height:1.2}
+.btn.copied{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.howto{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:12px}
+.howto li{line-height:1.5}
+.howto li>.btn{display:flex;margin-top:6px;width:auto}
+.howto.small{gap:8px;margin:8px 0}
+.howto.small li>.btn{display:inline-flex;margin:0 0 0 4px}
+.aiSites{gap:8px;flex-wrap:wrap;margin-top:6px}
+.aiSites .btn{flex:none;width:auto;text-decoration:none}
 .aiPre{white-space:pre-wrap;font-size:13px;max-height:320px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0 0}
+.aiPeek{margin-top:14px}
 .aiPeek summary{cursor:pointer;color:var(--mute);font-size:14px}
 .aiMsg{margin-top:8px;font-weight:600}
-.aiTools{display:flex;flex-direction:column;gap:10px;margin:10px 0}
-.aiBox{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
-.aiPick{width:20px;height:20px;flex:none;align-self:center;accent-color:var(--red)}
+.aiFlash{border-radius:8px;padding:8px 12px;margin:10px 0;background:var(--card);border:1px solid var(--ok);font-weight:600}
+.aiFlash.bad{border-color:var(--bad)}
+.stepBox{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.stepBox.bad{border-color:var(--bad)}
+.stepBox.ok{border-color:var(--ok)}
+.stepBox>.btn{align-self:flex-start}
+.aiPaste .aiNav{margin:6px 0 0}
+.errList{margin:0;padding-left:1.2em;font-size:14px}
+.errList li{margin:2px 0}
+.impQ.picked{border-color:var(--sun);border-left-width:5px}
+.aiPick{margin-top:8px}
+.more{position:relative}
+.more>summary{list-style:none;cursor:pointer}
+.more>summary::-webkit-details-marker{display:none}
+.moreMenu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:180px}
+.moreMenu .btn{width:100%;justify-content:flex-start}
+.pathCard .pathGo{margin-top:auto;width:auto;pointer-events:none}

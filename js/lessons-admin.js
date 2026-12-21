@@ -1,7 +1,7 @@
 "use strict";
 /* Trang giáo viên, tab Bài học: danh sách bài (mở cho ôn tập, tải về để sửa, quay lại bản trước, xoá),
    tải bài lên từ file Excel (kiểm tra theo dòng, xem thử, xuất bản). Đọc và kiểm tra file: js/lesson-format.js. Máy chủ: api/admin.js. */
-const TG={open:[],live:[]},TL={meta:{},imp:null,file:null,fname:'',mode:''};   // mode: 'xlsx' (tải file lên) | 'ai' (js/ai-admin.js)
+const TG={open:[],live:[]},TL={meta:{},imp:null,file:null,fname:''};
 const isAdminUser=()=>!!(ME.user&&ME.user.role==='admin');
 const fmtAt=t=>{if(!t)return'';const d=new Date(t),p=n=>String(n).padStart(2,'0');return p(d.getHours())+':'+p(d.getMinutes())+' '+p(d.getDate())+'/'+p(d.getMonth()+1);};
 
@@ -42,10 +42,16 @@ function gateTeacherRender(){
       b.dataset.gl=L;b.onclick=()=>gateToggle(L,!open,b);
       d.append(b);
     }
-    const dl=el('button','btn small ghost','⬇ Tải về để sửa');dl.type='button';dl.onclick=()=>lessonDownload(L,dl);acts.append(dl);
-    const rv=el('button','btn small ghost','🤖 Nhờ AI rà');rv.type='button';rv.title='Sao chép lời nhắn để một AI duyệt lại bài này';rv.onclick=()=>aiReview(L,rv);acts.append(rv);
-    if(m)acts.append(actBtn('↩ Bản trước','Bấm lần nữa: quay lại bản trước',()=>lessonRevert(L)));
-    if(isAdminUser())acts.append(actBtn('🗑 Xoá','Bấm lần nữa để xoá bài '+L,()=>lessonDelete(L),'danger'));
+    /* Hai nút chính (sửa bằng AI, js/ai-admin.js); việc ít dùng gom vào "⋯" */
+    const ed=el('button','btn small ghost','✏️ Sửa');ed.type='button';ed.title='Xem từng câu, đổi câu chưa ưng, xuất bản lại';ed.onclick=()=>aiEdit(L,false,ed);acts.append(ed);
+    const rv=el('button','btn small ghost','🤖 Nhờ AI kiểm tra');rv.type='button';rv.title='Sao chép tin nhắn để AI duyệt lại bài này';rv.onclick=()=>aiEdit(L,true,rv);acts.append(rv);
+    const more=document.createElement('details');more.className='more';
+    const ms=el('summary','btn small ghost','⋯');ms.title='Việc khác';ms.setAttribute('aria-label','Việc khác với '+Ls.title);
+    const menu=el('div','moreMenu');
+    const dl=el('button','btn small ghost','⬇ Tải file Excel');dl.type='button';dl.onclick=()=>lessonDownload(L,dl);menu.append(dl);
+    if(m)menu.append(actBtn('↩ Bản trước','Bấm lần nữa: quay lại bản trước',()=>lessonRevert(L)));
+    if(isAdminUser())menu.append(actBtn('🗑 Xoá','Bấm lần nữa để xoá bài '+L,()=>lessonDelete(L),'danger'));
+    more.append(ms,menu);acts.append(more);
     row.append(d,acts);return row;
   }));
 }
@@ -94,34 +100,26 @@ async function impOpen(file){
   if(!file)return;
   if(!/\.xlsx$/i.test(file.name)){impShowError('File "'+file.name+'" không phải Excel (.xlsx). Nếu soạn bằng Google Sheets: Tệp → Tải xuống → Microsoft Excel (.xlsx).');return;}
   if(file.size>1024*1024){impShowError('File lớn quá ('+Math.round(file.size/1024)+' KB). File một bài thường dưới 100 KB: hãy xoá ảnh hoặc trang tính thừa.');return;}
-  if(TL.mode==='ai'||!$('#ai').classList.contains('hide'))aiClose();
+  aiHide();
   box.classList.remove('hide');box.replaceChildren(el('p','note','Đang đọc file…'));$('#lessonList').classList.add('hide');
   try{
     const buf=await file.arrayBuffer(),sheets=await LessonFormat.readXlsx(buf);
-    TL.imp=LessonFormat.parseWorkbook(sheets);TL.file=buf;TL.fname=file.name;TL.mode='xlsx';
+    TL.imp=LessonFormat.parseWorkbook(sheets);TL.file=buf;TL.fname=file.name;
   }catch(e){impShowError('Không đọc được file "'+file.name+'". Hãy mở lại bằng Excel, lưu dạng .xlsx rồi tải lên lại.');return;}
   impRender();
 }
 function impShowError(t){const box=$('#imp');box.classList.remove('hide');$('#lessonList').classList.add('hide');box.replaceChildren(el('div','impSum bad',t),impButtons(false));}
-function impClose(){
-  const ai=TL.mode==='ai';TL.imp=TL.file=null;TL.mode='';$('#imp').classList.add('hide');$('#imp').replaceChildren();$('#impFile').value='';
-  if(ai)aiClose();else $('#lessonList').classList.remove('hide');
-}
+function impClose(){TL.imp=TL.file=null;$('#imp').classList.add('hide');$('#imp').replaceChildren();$('#lessonList').classList.remove('hide');$('#impFile').value='';aiResumeRender();}
 function impButtons(canPublish,n){
   const r=el('div','row impBtns');
   if(canPublish){const p=el('button','btn','Xuất bản bài '+n);p.id='impGo';p.type='button';p.onclick=impPublish;r.append(p);}
-  if(TL.mode==='ai'){   // khung AI vẫn mở ở trên: sửa trong ô kết quả rồi bấm Kiểm tra
-    const up=el('button','btn ghost','↑ Sửa ô kết quả');up.type='button';up.onclick=()=>{$('#aiText').focus();$('#aiText').scrollIntoView({behavior:'smooth',block:'center'});};
-    const x=el('button','btn ghost','Đóng');x.type='button';x.onclick=impClose;
-    r.append(up,x);return r;
-  }
   const again=el('button','btn ghost','Chọn file khác');again.type='button';again.onclick=()=>$('#impFile').click();
   const x=el('button','btn ghost','Huỷ');x.type='button';x.onclick=impClose;
   r.append(again,x);return r;
 }
 const qKind=q=>q.t==='order'?'Sắp xếp':q.k||'Trắc nghiệm';
 const qText=q=>q.t==='order'?q.q.replace(/^Sắp xếp thành câu: “|”$/g,''):q.k==='Sửa câu sai'?q.s:q.k==='Điền từ'?q.q.replace(/^Chọn từ điền vào chỗ trống: /,''):q.q;
-const qKey=q=>{const{row,bad,num,src,...x}=q;return JSON.stringify(x);};
+const qKey=q=>{const{row,bad,num,src,...x}=q;return JSON.stringify(x);};   // num, src: bài soạn bằng AI
 function impRender(){
   const {lesson:L,issues,stats}=TL.imp,box=$('#imp');
   const errs=issues.filter(i=>i.level==='err'),warns=issues.filter(i=>i.level==='warn');
@@ -148,11 +146,10 @@ function impRender(){
     });
     if(warns.some(i=>/phồn thể/.test(i.msg))){
       const fx=el('button','btn small ghost','Sửa giúp tôi: đổi chữ phồn thể sang giản thể');fx.type='button';
-      fx.onclick=()=>{TL.mode==='ai'?aiFixTrad():impFixTrad();};list.append(fx);
+      fx.onclick=()=>{impFixTrad();};list.append(fx);
     }
     out.push(list);
   }
-  if(TL.mode==='ai')out.push(aiReviewTools(errs,warns));
   /* Xem thử từng câu */
   if(L&&L.qs.length){
     out.push(el('h3','impH','Xem thử ('+L.qs.length+' câu, theo thứ tự học sinh làm) — bấm vào câu để xem chi tiết'));
@@ -160,8 +157,7 @@ function impRender(){
     L.qs.forEach((q,k)=>{
       const d=document.createElement('details');d.className='impQ'+(q.bad?' bad':'');
       const s=document.createElement('summary');
-      if(TL.mode==='ai'){const c=document.createElement('input');c.type='checkbox';c.className='aiPick';c.dataset.num=q.num;c.title='Đánh dấu để nhờ AI soạn lại câu '+q.num;c.setAttribute('aria-label',c.title);s.append(c);}
-      s.append(el('span','kind',(k+1)+' · '+qKind(q)),el('span','qt',qText(q)),el('span','row-no',q.num!=null?(q.num!==k+1?'AI đánh số '+q.num:''):'dòng '+q.row));
+      s.append(el('span','kind',(k+1)+' · '+qKind(q)),el('span','qt',qText(q)),el('span','row-no','dòng '+q.row));
       if(q.src){const sr=el('span','row-no','📖 '+q.src);sr.title='Nguồn';s.append(sr);}
       d.append(s,impPreview(q,L));qs.append(d);
     });
@@ -201,11 +197,8 @@ async function impPublish(){
   const L=TL.imp.lesson,btn=$('#impGo'),msg=$('#gateMsg');
   btn.disabled=true;btn.textContent='Đang xuất bản…';
   const lesson={n:L.n,name:L.name,tips:L.tips,forms:L.forms,qs:L.qs.map(q=>{const{row,bad,num,...x}=q;return x;})};
-  let file=TL.file;if(TL.mode==='ai'){const u8=await aiMakeXlsx(L);file=u8&&u8.buffer;}   // soạn bằng AI: kèm file Excel dựng từ bài, để "Tải về để sửa"
-  const ai=TL.mode==='ai';
-  const r=await adminApi('POST',null,{action:'publishLesson',lesson,file:file?b64(file):null});
+  const r=await adminApi('POST',null,{action:'publishLesson',lesson,file:b64(TL.file)});
   if(!r.ok){btn.disabled=false;btn.textContent='Xuất bản bài '+L.n;msg.textContent=lessonErr(r);return;}
-  if(ai){$('#aiText').value='';aiSet(AI_TEXT,'');}
   impClose();
   await lessonsChanged();
   msg.textContent='Đã xuất bản '+r.body.lesson.title+' ('+L.qs.length+' câu). Học sinh mở trang sau khoảng 10 giây sẽ thấy bản mới.'+(PRACTICE_ON&&!TG.open.includes(L.n)?' Bài đang khoá: bật công tắc nếu muốn mở cho ôn tập.':'');

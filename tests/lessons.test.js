@@ -122,8 +122,13 @@ const CZ = ['Điền từ', '窗户____风吹开了。', '被', '把', '让', '�
   // ---------- Soạn bằng AI: đọc chữ AI trả về, ghép phần sửa, chuyển bài sang chữ ----------
   const P = require('../js/ai-prompt.js');
   const pr = P.buildPrompt({ n: 18, name: '被字句' });
-  assert.ok(/Số bài: 18/.test(pr) && /BƯỚC 1/.test(pr) && /#CÂU 1 \| Trắc nghiệm/.test(pr), 'lời nhắn có thông tin bài, bước liệt kê điểm ngữ pháp, khuôn trả lời');
-  assert.ok(!/BƯỚC 1/.test(P.buildPrompt({ points: 'a\nb' })), 'đã có điểm ngữ pháp thì soạn luôn');
+  assert.ok(/Số bài: 18/.test(pr) && /Tên bài: 被字句/.test(pr) && /#CÂU 1 \| Trắc nghiệm/.test(pr), 'tin nhắn mẫu có thông tin bài, khuôn trả lời');
+  assert.ok(!/BƯỚC/.test(pr) && /giáo trình tôi gửi/.test(P.buildPrompt({})), 'soạn luôn một lần; không ghi điểm ngữ pháp thì lấy theo giáo trình');
+  assert.ok(/• a\n  • b/.test(P.buildPrompt({ points: 'a\n\n- b' })), 'mỗi dòng một điểm ngữ pháp');
+  const tail = F.parseAiText('#BÀI 18 | x\n#CÂU 1 | Trắc nghiệm\nĐề: x\nA: 1\nB: 2\nC: 3\nD: 4\nĐáp án: A\nGiải thích: g\nnối tiếp\n\nChúc cô dạy tốt!');
+  assert.strictEqual(tail.lesson.qs[0].e, 'g nối tiếp', 'lời chào sau dòng trống không dính vào giải thích');
+  const fenced = F.parseAiText('Chào cô\n```\n#BÀI 18 | x\n#CÂU 1 | Trắc nghiệm\nĐề: x\nA: 1\nB: 2\nC: 3\nD: 4\nĐáp án: A\nGiải thích: g\n```\nChúc cô dạy tốt!');
+  assert.strictEqual(fenced.lesson.qs[0].e, 'g', 'có khung mã thì bỏ chữ ngoài khung');
   const ai = 'Đây là bài:\n```\n#BÀI 18 | 被字句\n#KHỞI ĐỘNG\n- 被 đứng trước người làm\n#GHI NHỚ\nbei: A + 被 + B + V\n' +
     '**#CÂU 1 | Trắc nghiệm | ghi nhớ: bei | nguồn: GT tr.45**\nĐề: 我的书____他拿走了。\nA: 被  B: 把  C: 在  D: 从\nĐáp án: A\nGiải thích: Bị động dùng 被,\nngười làm đứng sau.\n' +
     '## CÂU 2 | Sắp xếp\nNghĩa: Cái cốc bị em trai làm vỡ.\nMảnh: 杯子 / 被 / 弟弟 / 打破了\nCách khác: không có\nGiải thích: g\n' +
