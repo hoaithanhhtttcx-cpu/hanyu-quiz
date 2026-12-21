@@ -7,7 +7,7 @@ const GT={going:false};
 function gateLegacy(){
   const r=route();
   if(r.room!=null){goPage(pageUrl('room',r.room),{replace:true});return true;}
-  if(r.lesson||r.result){goPage(pageUrl('ontap',location.hash),{replace:true});return true;}
+  if(PRACTICE_ON&&(r.lesson||r.result)){goPage(pageUrl('ontap',location.hash),{replace:true});return true;}
   return false;
 }
 /* Ô mã: chỉ giữ chữ số (đổi cả số toàn chiều rộng ０-９), tối đa 4; đủ 4 số thì vào phòng. */
@@ -50,6 +50,7 @@ if(!gateLegacy()){
   $('#codeGo').onclick=codeGo;
   $('#back2room').onclick=()=>toRoom($('#back2room').dataset.code);
   $('#toPractice').href=pageUrl('ontap');
+  if(!PRACTICE_ON)$('#toPractice').hidden=true;   // ôn tập đang tắt (js/config.js)
   /* Trang được trả lại từ bộ nhớ đệm (Back từ phòng): đứng yên ở cổng, không tự chuyển dù ô còn đủ 4 số. */
   window.addEventListener('pageshow',e=>{if(e.persisted){GT.going=false;gateRender();}});
   const ma=location.hash==='#ma';   // từ popup "Nhập mã phòng" ở trang ôn tập

@@ -75,7 +75,7 @@ async function open(page, o = {}) {
       w.addEventListener('error', e => errs.push(e.message));
       w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
       const D = w.Date, realNow = D.now.bind(D); D.now = () => realNow() + CLK.shift;
-      w.LIVE_POLL = 40;
+      w.LIVE_POLL = 40; w.PRACTICE_ON = true;
       w.fetch = fetchFor(tab.jar);
       w.__gone = []; w.GO_PAGE = (u, r) => w.__gone.push({ u, r });
       if (o.block) {   // storage bị chặn: chính getter ném lỗi (iframe sandbox)
@@ -868,7 +868,7 @@ const LESSONS_CACHE = {};
       const file = path.join(ROOT, page);
       const errs = [];
       const dom = await JSDOM.fromFile(file, { url: 'file://' + file + (hash || ''), runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: new VirtualConsole(),
-        beforeParse(w) { w.addEventListener('error', e => errs.push(e.message)); w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
+        beforeParse(w) { w.PRACTICE_ON = true; w.addEventListener('error', e => errs.push(e.message)); w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
           if (store) { Object.defineProperty(w, 'localStorage', { configurable: true, value: mkStore(store.ls) }); Object.defineProperty(w, 'sessionStorage', { configurable: true, value: mkStore(store.ss) }); } } });
       await sleep(500);
       const w = dom.window; return { w, $: s => w.document.querySelector(s), $$: s => [...w.document.querySelectorAll(s)], errs, ev: s => w.eval(s), vis: id => !w.document.querySelector('#' + id).classList.contains('hide') };

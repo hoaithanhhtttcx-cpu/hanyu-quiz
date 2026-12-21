@@ -263,6 +263,7 @@ body.wide #host .ps{font-size:16px}
 body.wide #host h2{font-size:24px}
 
 /* Nút chuyển giao diện (js/theme.js): góc trên bên phải, không có ở màn làm câu. */
+[hidden]{display:none!important}
 .themeBtn{position:fixed;top:8px;right:8px;z-index:12;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--viet);font:20px/1 var(--sans);display:grid;place-items:center;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .themeBtn small{position:absolute;bottom:-18px;font-size:11px;white-space:nowrap;color:var(--mute);background:var(--bg);padding:0 3px;border-radius:4px}
 body[data-screen=quiz] .themeBtn{display:none}

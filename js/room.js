@@ -6,6 +6,7 @@ $('#chk').onclick=checkOrder;
 $('#orderBtns').classList.add('hide');
 $('#home2').onclick=()=>{liveForget();liveStop();gateHome();};
 $('#rPractice').onclick=livePractice;
+if(!PRACTICE_ON)$('#rPractice').hidden=true;   // ôn tập đang tắt (js/config.js)
 $('#jGo').onclick=liveJoin;
 $('#jName').addEventListener('keydown',e=>{if(e.key==='Enter')liveJoin();});
 /* Đã vào phòng: bấm hai lần mới rời, tránh chạm nhầm. Vào lại đúng phòng với cùng tên vẫn giữ điểm. Chưa vào: về cổng. */

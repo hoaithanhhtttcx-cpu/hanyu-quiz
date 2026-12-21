@@ -1,4 +1,7 @@
 "use strict";
+/* Công tắc tính năng "Ôn tập ở nhà". TẮT (false): ẩn khỏi trang đầu, trang phòng thi và trang giáo viên; /on-tap chuyển về trang đầu.
+   Muốn bật lại: đổi false thành true. (Đặt ở đây vì file này nạp đầu tiên ở cả 4 trang. Các bài kiểm tra tự động bật bằng window.PRACTICE_ON=true trước khi nạp trang.) */
+const PRACTICE_ON=typeof window!=='undefined'&&window.PRACTICE_ON!==undefined?!!window.PRACTICE_ON:false;
 /* Nút chuyển giao diện: Tự động (theo cài đặt máy) → Sáng → Tối. Lựa chọn nhớ trong localStorage.
    Nạp trong <head> (trước khi vẽ trang) để không bị nháy màu khi mở. Không có localStorage thì vẫn đổi được, chỉ không nhớ. */
 (function(){

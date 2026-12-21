@@ -67,9 +67,11 @@
 <div class="card">
   <h2>Link cho học sinh</h2>
   <p class="note" style="margin-top:0">Phòng thi: mỗi phòng có link ngắn riêng dạng …/p/1234 và mã QR trên màn chiếu.</p>
+  <div id="otWrap">
   <label for="otlink">Ôn tập ở nhà (gửi vào nhóm lớp)</label>
   <div class="row"><input type="text" id="otlink" autocomplete="off" readonly><button class="btn small" id="copyOt" style="flex:none">Sao chép</button></div>
-  <label for="qrlink">Trang đầu (vào lớp bằng mã hoặc ôn tập)</label>
+  </div>
+  <label for="qrlink" id="qrlabel">Trang đầu (vào lớp bằng mã hoặc ôn tập)</label>
   <div class="row"><input type="text" id="qrlink" autocomplete="off" readonly><button class="btn small" id="copyLink" style="flex:none">Sao chép</button></div>
   <div class="note" id="copyMsg" aria-live="polite"></div>
   <button class="link" id="mkqr">Hiện mã QR</button>
@@ -87,7 +89,7 @@
     <div id="impDrop" class="dropzone hide">Thả file Excel vào đây</div>
     <div id="imp" class="hide"></div>
     <div id="lessonList">
-      <p class="note" style="margin:10px 0 4px"><b>Mở cho ôn tập</b>: bài mới mặc định khoá, học sinh chỉ làm được trong phòng thi bạn mở. Bật công tắc để học sinh tự làm ở trang Ôn tập ở nhà. Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
+      <p class="note" id="practiceNote" style="margin:10px 0 4px"><b>Mở cho ôn tập</b>: bài mới mặc định khoá, học sinh chỉ làm được trong phòng thi bạn mở. Bật công tắc để học sinh tự làm ở trang Ôn tập ở nhà. Bài đang có phòng thi thì tự khoá tới khi phòng kết thúc.</p>
       <div id="gateRows"></div>
     </div>
     <div class="note" id="gateMsg" aria-live="polite"></div>

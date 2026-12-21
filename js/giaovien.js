@@ -82,6 +82,7 @@ function offline(){
 function dashCommon(){
   if(!$('#qrlink').value)$('#qrlink').value=studentUrl();
   $('#otlink').value=pageUrl('ontap');
+  if(!PRACTICE_ON){$('#otWrap').hidden=true;$('#practiceNote').hidden=true;$('#qrlabel').textContent='Trang đầu (vào lớp bằng mã)';}   // ôn tập đang tắt (js/config.js)
   boardButtons();refreshBoards();drawQR();
   if(boardMode==='api')pollAPI(tLesson).catch(()=>{});
 }

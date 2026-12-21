@@ -32,14 +32,16 @@ function gateTeacherRender(){
       d.append(t);row.append(d,acts);row.classList.add('deleted');return row;
     }
     const open=TG.open.includes(L),live=TG.live.includes(L);
-    t.append(el('b','',Ls.title),
-      el('div','note',Ls.qs.length+' câu · '+(m?'sửa lần cuối: '+m.by+', '+fmtAt(m.at):'bài có sẵn')),
-      el('div','note',live?(open?'Đang thi trên lớp: tạm khoá, tự mở lại khi phòng kết thúc':'Đang thi trên lớp · đang khoá'):open?'Đang mở cho ôn tập':'Đang khoá'));
-    /* Công tắc bật/tắt: nhìn vào biết ngay bài nào đang mở cho ôn tập. */
-    const b=el('button','switch');b.setAttribute('role','switch');b.setAttribute('aria-checked',String(open));
-    b.setAttribute('aria-label','Mở cho ôn tập '+Ls.title);b.title=open?'Đang mở · bấm để khoá':'Đang khoá · bấm để mở';
-    b.dataset.gl=L;b.onclick=()=>gateToggle(L,!open,b);
-    d.append(t,b);
+    t.append(el('b','',Ls.title),el('div','note',Ls.qs.length+' câu · '+(m?'sửa lần cuối: '+m.by+', '+fmtAt(m.at):'bài có sẵn')));
+    d.append(t);
+    if(PRACTICE_ON){   // ôn tập đang tắt (js/config.js): không hiện trạng thái khoá và công tắc
+      t.append(el('div','note',live?(open?'Đang thi trên lớp: tạm khoá, tự mở lại khi phòng kết thúc':'Đang thi trên lớp · đang khoá'):open?'Đang mở cho ôn tập':'Đang khoá'));
+      /* Công tắc bật/tắt: nhìn vào biết ngay bài nào đang mở cho ôn tập. */
+      const b=el('button','switch');b.setAttribute('role','switch');b.setAttribute('aria-checked',String(open));
+      b.setAttribute('aria-label','Mở cho ôn tập '+Ls.title);b.title=open?'Đang mở · bấm để khoá':'Đang khoá · bấm để mở';
+      b.dataset.gl=L;b.onclick=()=>gateToggle(L,!open,b);
+      d.append(b);
+    }
     const dl=el('button','btn small ghost','⬇ Tải về để sửa');dl.type='button';dl.onclick=()=>lessonDownload(L,dl);acts.append(dl);
     if(m)acts.append(actBtn('↩ Bản trước','Bấm lần nữa: quay lại bản trước',()=>lessonRevert(L)));
     if(isAdminUser())acts.append(actBtn('🗑 Xoá','Bấm lần nữa để xoá bài '+L,()=>lessonDelete(L),'danger'));
@@ -187,7 +189,7 @@ async function impPublish(){
   if(!r.ok){btn.disabled=false;btn.textContent='Xuất bản bài '+L.n;msg.textContent=lessonErr(r);return;}
   impClose();
   await lessonsChanged();
-  msg.textContent='Đã xuất bản '+r.body.lesson.title+' ('+L.qs.length+' câu). Học sinh mở trang sau khoảng 10 giây sẽ thấy bản mới.'+(TG.open.includes(L.n)?'':' Bài đang khoá: bật công tắc nếu muốn mở cho ôn tập.');
+  msg.textContent='Đã xuất bản '+r.body.lesson.title+' ('+L.qs.length+' câu). Học sinh mở trang sau khoảng 10 giây sẽ thấy bản mới.'+(PRACTICE_ON&&!TG.open.includes(L.n)?' Bài đang khoá: bật công tắc nếu muốn mở cho ôn tập.':'');
 }
 /* Chọn file, kéo thả vào tab */
 function impInit(){

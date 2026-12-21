@@ -71,7 +71,7 @@ async function open(page, o = {}) {
       w.addEventListener('error', e => errs.push(e.message));
       w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
       const D = w.Date, realNow = D.now.bind(D); D.now = () => realNow() + CLK.shift;
-      w.LIVE_POLL = 40;
+      w.LIVE_POLL = 40; w.PRACTICE_ON = true;
       w.fetch = (u, opt) => { try { ST.raw.push(new URL(String(u), w.location.href).pathname); } catch (e) {} return fetchFor(tab.jar)(u, opt); };
       if (o.before) o.before(w);
       w.__gone = []; w.GO_PAGE = (u, r) => w.__gone.push({ u, r });

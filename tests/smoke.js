@@ -45,6 +45,7 @@ async function open(page, opt = {}) {
     url: 'file://' + file + (opt.query || ''),
     runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: new VirtualConsole(),   // không in thông báo khi không tải được thư viện QR từ mạng
     beforeParse(w) {
+      w.PRACTICE_ON = true;
       let t = 0; w.performance.now = opt.live ? () => realPerf.now() : () => (t += 1500);   // đồng hồ giả: mỗi lần đọc nhích 1,5 giây như người thật đang làm bài
       w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
       w.__gone = []; w.GO_PAGE = (u, r) => w.__gone.push({ u, r });
