@@ -4,7 +4,7 @@
 Dùng:  python3 scripts/make-template.py 16 [đường-dẫn-ra.xlsx]
 Cần:   node, openpyxl.  Bài được đọc bằng scripts/dump-lesson.js.
 
-File có 5 trang tính: Hướng dẫn, Thông tin bài, Câu hỏi, Khởi động, Ghi nhớ.
+File có 6 trang tính: Hướng dẫn, Soạn bằng AI (lời nhắn lấy từ js/ai-prompt.js), Thông tin bài, Câu hỏi, Khởi động, Ghi nhớ.
 Trang "Câu hỏi" có: danh sách thả xuống (Dạng, Đáp án), gợi ý khi bấm vào ô,
 tô màu ô cần điền / ô bỏ qua theo dạng câu, cột "Kiểm tra" tự báo lỗi, ô tổng kết đếm số câu từng dạng.
 """
@@ -48,7 +48,7 @@ def cell(ws, ref, v=None, font=F_B, fl=None, al=WRAP, border=None):
 # ---------- Chuyển câu hỏi của web sang dòng Excel ----------
 CZ, FX = 'Chọn từ điền vào chỗ trống: ', 'Câu này có lỗi. Chọn cách sửa đúng:'
 def row_of(q):
-    """-> [Dạng, Đề, A, B, C, D, Đáp án, Mảnh ghép, Cách xếp khác, Giải thích, Ghi nhớ, Thời gian]"""
+    """-> [Dạng, Đề, A, B, C, D, Đáp án, Mảnh ghép, Cách xếp khác, Giải thích, Ghi nhớ, Thời gian] (cột Nguồn: src_of)"""
     f, e = q.get('f') or '', q.get('e') or ''
     if q['t'] == 'order':
         de = q['q'].replace('Sắp xếp thành câu: “', '').rstrip('”')
@@ -63,8 +63,8 @@ def row_of(q):
         return ['Sửa câu sai', q['s'], *o[:4], ans, '', '', e, f, '' if lim == 25 else lim]
     return ['Trắc nghiệm', q['q'], *o[:4], ans, '', '', e, f, lim]
 
-COLS = ['Dạng', 'Đề / câu', 'A', 'B', 'C', 'D', 'Đáp án', 'Mảnh ghép', 'Cách xếp khác', 'Giải thích', 'Ghi nhớ', 'Thời gian (giây)', 'Kiểm tra']
-WID = [14, 42, 22, 22, 22, 22, 9, 30, 22, 46, 10, 10, 26]
+COLS = ['Dạng', 'Đề / câu', 'A', 'B', 'C', 'D', 'Đáp án', 'Mảnh ghép', 'Cách xếp khác', 'Giải thích', 'Ghi nhớ', 'Thời gian (giây)', 'Kiểm tra', 'Nguồn']
+WID = [14, 42, 22, 22, 22, 22, 9, 30, 22, 46, 10, 10, 26, 22]
 TIPS = {  # gợi ý hiện khi bấm vào ô (tiêu đề tối đa 32 ký tự, nội dung tối đa 255)
     'Dạng': ('Dạng câu', 'Chọn trong danh sách: Trắc nghiệm, Sắp xếp, Sửa câu sai, Điền từ. Các ô cần điền sẽ sáng vàng, ô bỏ qua chuyển xám.'),
     'Đề / câu': ('Đề / câu', 'Trắc nghiệm: câu hỏi. Sửa câu sai: câu SAI cần sửa. Điền từ: câu có chỗ trống ____ (4 dấu gạch dưới). Sắp xếp: nghĩa tiếng Việt của câu.'),
@@ -75,6 +75,7 @@ TIPS = {  # gợi ý hiện khi bấm vào ô (tiêu đề tối đa 32 ký tự
     'Giải thích': ('Giải thích', 'Hiện cho học sinh sau khi trả lời. Một hai câu ngắn, nói vì sao đúng.'),
     'Ghi nhớ': ('Khung Ghi nhớ (không bắt buộc)', 'Gõ mã khung công thức trong trang Ghi nhớ, ví dụ cx. Để trống nếu không cần.'),
     'Thời gian (giây)': ('Thời gian (không bắt buộc)', 'Số giây cho câu này trong phòng thi (5 đến 120). Để trống: web dùng mặc định.'),
+    'Nguồn': ('Nguồn (không bắt buộc)', 'Trang giáo trình hoặc số slide có kiến thức của câu, ví dụ GT tr.45. Bài soạn bằng AI sẽ tự ghi. Học sinh không thấy cột này.'),
 }
 
 wb = Workbook()
@@ -93,7 +94,7 @@ cell(g, 'B3', 'Đọc trang này một lần (30 giây). Sau đó chỉ cần s�
 cell(g, 'B5', '① Ba bước', F_H2, al=Alignment())
 steps = [('1', '✏️  Sang trang "✏️ Câu hỏi", điền vào các ô màu VÀNG NHẠT. Ô xám là ô bỏ qua.', '2D6A4F'),
          ('2', '💾  Lưu file (Ctrl + S). Cột "Kiểm tra" cuối mỗi dòng phải hiện ✓.', '1C4E80'),
-         ('3', '⬆️  Vào trang giáo viên → tab Bài tập → kéo file vào. Web sẽ chỉ đúng dòng nếu còn chỗ sai.', RED)]
+         ('3', '⬆️  Vào trang giáo viên → tab Bài học → kéo file vào. Web sẽ chỉ đúng dòng nếu còn chỗ sai.', RED)]
 r = 6
 for num, text, color in steps:
     cell(g, f'B{r}', num, F_STEP, fill(color), CENTER)
@@ -129,7 +130,8 @@ cell(g, f'B{r}', '③ Thêm, bỏ, đổi thứ tự câu', F_H2, al=Alignment()
 for icon, what, how in [('➕', 'Thêm câu', 'Gõ vào dòng trống đầu tiên bên dưới các câu đã có. Không cần chèn dòng.'),
                         ('🗑️', 'Bỏ câu', 'Bấm chuột phải vào số dòng bên trái → Xoá (Delete).'),
                         ('↕️', 'Đổi thứ tự', 'Cắt cả dòng rồi chèn vào chỗ mới. Thứ tự trong file là thứ tự học sinh làm.'),
-                        ('🆕', 'Soạn bài mới', 'Lưu file thành tên khác (ví dụ bai-18.xlsx), đổi số bài ở trang "ℹ️ Thông tin bài", rồi sửa đè lên các câu mẫu.')]:
+                        ('🆕', 'Soạn bài mới', 'Lưu file thành tên khác (ví dụ bai-18.xlsx), đổi số bài ở trang "ℹ️ Thông tin bài", rồi sửa đè lên các câu mẫu.'),
+                        ('🤖', 'Nhờ AI soạn', 'Xem trang "🤖 Soạn bằng AI": gửi lời nhắn có sẵn cho ChatGPT, Gemini… kèm giáo trình, dán kết quả vào web.')]:
     cell(g, f'B{r}', f'{icon}  {what}', F_BB, al=Alignment(vertical='center'))
     g.merge_cells(f'C{r}:I{r}'); cell(g, f'C{r}', how, al=Alignment(vertical='center', wrap_text=True))
     g.row_dimensions[r].height = 22; r += 1
@@ -156,6 +158,33 @@ cell(g, f'B{r}', '💬  Không chắc? Cứ tải lên: web sẽ chỉ đúng d�
 g.row_dimensions[r].height = 34; r += 2
 cell(g, f'B{r}', 'Gợi ý: bấm vào một ô bất kỳ trong trang "✏️ Câu hỏi" sẽ hiện hướng dẫn cho đúng ô đó.', F_SMALL, al=Alignment())
 
+# ============ 1b. Soạn bằng AI ============
+# Lời nhắn chung (chưa điền số bài, tên bài) lấy từ js/ai-prompt.js, mỗi dòng một ô ở cột B:
+# bôi đen cả cột rồi sao chép sẽ ra đúng từng dòng (một ô nhiều dòng thì Excel thêm dấu ngoặc kép khi sao chép).
+PROMPT = subprocess.check_output(['node', '-e', "process.stdout.write(require(process.argv[1]).buildPrompt({}))", os.path.join(ROOT, 'js', 'ai-prompt.js')]).decode('utf8').split('\n')
+a = wb.create_sheet('🤖 Soạn bằng AI')
+a.sheet_view.showGridLines = False
+a.column_dimensions['A'].width = 3; a.column_dimensions['B'].width = 120
+cell(a, 'B2', 'Nhờ AI soạn bài (ChatGPT, Gemini, Claude…)', F_TITLE, al=Alignment(vertical='center'))
+a.row_dimensions[2].height = 34
+cell(a, 'B3', 'AI soạn nháp từ giáo trình, web kiểm tra từng câu, bạn duyệt rồi mới xuất bản. Học sinh chỉ thấy bài sau khi bạn bấm Xuất bản.', F_SMALL, al=Alignment())
+how = [('1', 'Bôi đen khung lời nhắn bên dưới (bấm ô B11, giữ Shift, bấm ô cuối khung) rồi Ctrl + C.', '2D6A4F'),
+       ('2', 'Mở trang AI, dán (Ctrl + V), sửa các chỗ [trong ngoặc vuông], đính kèm giáo trình / slide của bài, rồi gửi.', '1C4E80'),
+       ('3', 'AI trả về bài dạng chữ (#BÀI, #CÂU…). Trang giáo viên → tab Bài học → 🤖 Soạn bằng AI → dán vào ô 3 → Kiểm tra → Xuất bản.', RED)]
+for i, (num, text, color) in enumerate(how):
+    r = 5 + i
+    cell(a, f'B{r}', f'{num}.  {text}', Font(name='Arial', size=12, bold=True, color='FFFFFF'), fill(color), Alignment(vertical='center', wrap_text=True, indent=1), BOX)
+    a.row_dimensions[r].height = 34
+cell(a, 'B8', 'Nhanh hơn: nút "🤖 Soạn bằng AI" trên trang giáo viên tự điền số bài, tên bài, số câu vào lời nhắn và có nút sao chép. '
+     'Cũng có thể gửi cả file Excel này cho AI và nhắn: "Làm theo trang 🤖 Soạn bằng AI trong file, dùng giáo trình tôi gửi kèm."',
+     Font(name='Arial', size=11, bold=True, color='2D6A4F'), fill('E6F4EA'), Alignment(vertical='center', wrap_text=True, indent=1), BOX)
+a.row_dimensions[8].height = 40
+cell(a, 'B10', '▼ Lời nhắn gửi AI (từ ô B11 đến hết khung)', F_H2, al=Alignment())
+MONO = Font(name='Consolas', size=11, color=INK)
+for i, line in enumerate(PROMPT):
+    cell(a, f'B{11 + i}', line if line else None, MONO, fill('FFF8DC'), Alignment(vertical='top'))
+cell(a, f'B{11 + len(PROMPT)}', '▲ Hết lời nhắn', F_SMALL, al=Alignment())
+
 # ============ 2. Thông tin bài ============
 t = wb.create_sheet('ℹ️ Thông tin bài')
 t.sheet_view.showGridLines = False
@@ -176,14 +205,14 @@ q = wb.create_sheet('✏️ Câu hỏi')
 HR, FIRST, LAST = 3, 4, 63   # dòng tiêu đề, dòng câu đầu, dòng cuối có sẵn định dạng (60 câu)
 for i, w in enumerate(WID): q.column_dimensions[chr(65 + i)].width = w
 # Ô tổng kết
-q.merge_cells('A1:M1')
+q.merge_cells('A1:N1')
 rng = f'$A${FIRST}:$A${LAST}'
 q['A1'] = (f'="Đang có "&COUNTA({rng})&" câu:   "&COUNTIF({rng},"Trắc nghiệm")&" trắc nghiệm  ·  "&COUNTIF({rng},"Sắp xếp")&" sắp xếp  ·  "'
            f'&COUNTIF({rng},"Sửa câu sai")&" sửa câu sai  ·  "&COUNTIF({rng},"Điền từ")&" điền từ      (khuôn gợi ý: 6 · 5 · 5 · 4)'
            f'"&IF(COUNTIF($M${FIRST}:$M${LAST},"⚠*")>0,"      ⚠ Còn "&COUNTIF($M${FIRST}:$M${LAST},"⚠*")&" dòng cần sửa (tô đỏ)","      ✓ Không thấy lỗi")')
 q['A1'].font = Font(name='Arial', size=12, bold=True, color=RED); q['A1'].alignment = Alignment(vertical='center')
 q.row_dimensions[1].height = 26
-q.merge_cells('A2:M2')
+q.merge_cells('A2:N2')
 cell(q, 'A2', 'Ô vàng = cần điền · ô xám = bỏ qua · dòng đỏ = còn thiếu, xem cột "Kiểm tra". Bấm vào ô để xem hướng dẫn.', F_SMALL, al=Alignment(vertical='center'))
 for i, h in enumerate(COLS):
     cell(q, f'{chr(65 + i)}{HR}', h, F_HEAD, HEAD_FILL, CENTER, BOX)
@@ -202,6 +231,8 @@ for r in range(FIRST, LAST + 1):
                   f'IF(COUNTA($C{r}:$F{r})<4,"⚠ Thiếu lựa chọn (cần đủ A–D)",IF({H}="","⚠ Chưa chọn đáp án",'
                   f'IF(AND({A}="Điền từ",ISERROR(SEARCH("____",{Bc}))),"⚠ Đề thiếu chỗ trống ____","✓"))))))')
     q[f'M{r}'].font = F_BB; q[f'M{r}'].alignment = CENTER; q[f'M{r}'].border = BOX
+    src = (D['qs'][r - FIRST].get('src') or None) if r - FIRST < len(rows) else None
+    cell(q, f'N{r}', src, Font(name='Arial', size=10, color='6B4A3A'), fill('FFFCEB'), WRAP, BOX)
     if r - FIRST < len(rows): q.row_dimensions[r].height = 45
 
 # Danh sách thả xuống + gợi ý khi bấm vào ô
@@ -211,7 +242,7 @@ def dv_list(col, items, title, msg):
     q.add_data_validation(d); d.add(f'{col}{FIRST}:{col}{LAST}')
 dv_list('A', list(KIND), *TIPS['Dạng'])
 dv_list('G', ['A', 'B', 'C', 'D'], *TIPS['Đáp án'])
-for col, key in [('B', 'Đề / câu'), ('C', 'A'), ('D', 'A'), ('E', 'A'), ('F', 'A'), ('H', 'Mảnh ghép'), ('I', 'Cách xếp khác'), ('J', 'Giải thích'), ('K', 'Ghi nhớ')]:
+for col, key in [('B', 'Đề / câu'), ('C', 'A'), ('D', 'A'), ('E', 'A'), ('F', 'A'), ('H', 'Mảnh ghép'), ('I', 'Cách xếp khác'), ('J', 'Giải thích'), ('K', 'Ghi nhớ'), ('N', 'Nguồn')]:
     d = DataValidation(type='custom', formula1='TRUE', allow_blank=True, showErrorMessage=False, promptTitle=TIPS[key][0], prompt=TIPS[key][1])
     q.add_data_validation(d); d.add(f'{col}{FIRST}:{col}{LAST}')
 dt = DataValidation(type='whole', operator='between', formula1='5', formula2='120', allow_blank=True, showErrorMessage=True,

@@ -119,5 +119,51 @@ const CZ = ['Điền từ', '窗户____风吹开了。', '被', '把', '让', '�
   x = await post({ action: 'publishLesson', lesson: p.lesson }); assert.strictEqual(x.code, 200, 'kết thúc phòng thì xuất bản được');
   x = await call(G, 'POST', '/api/lessons'); assert.strictEqual(x.code, 405);
 
+  // ---------- Soạn bằng AI: đọc chữ AI trả về, ghép phần sửa, chuyển bài sang chữ ----------
+  const P = require('../js/ai-prompt.js');
+  const pr = P.buildPrompt({ n: 18, name: '被字句' });
+  assert.ok(/Số bài: 18/.test(pr) && /BƯỚC 1/.test(pr) && /#CÂU 1 \| Trắc nghiệm/.test(pr), 'lời nhắn có thông tin bài, bước liệt kê điểm ngữ pháp, khuôn trả lời');
+  assert.ok(!/BƯỚC 1/.test(P.buildPrompt({ points: 'a\nb' })), 'đã có điểm ngữ pháp thì soạn luôn');
+  const ai = 'Đây là bài:\n```\n#BÀI 18 | 被字句\n#KHỞI ĐỘNG\n- 被 đứng trước người làm\n#GHI NHỚ\nbei: A + 被 + B + V\n' +
+    '**#CÂU 1 | Trắc nghiệm | ghi nhớ: bei | nguồn: GT tr.45**\nĐề: 我的书____他拿走了。\nA: 被  B: 把  C: 在  D: 从\nĐáp án: A\nGiải thích: Bị động dùng 被,\nngười làm đứng sau.\n' +
+    '## CÂU 2 | Sắp xếp\nNghĩa: Cái cốc bị em trai làm vỡ.\nMảnh: 杯子 / 被 / 弟弟 / 打破了\nCách khác: không có\nGiải thích: g\n' +
+    '#CÂU 3 | Sửa câu sai\nCâu sai: 杯子被打破。\nA. 杯子被打破了。\nB. 杯子把打破了。\nC. 被杯子打破。\nD. 杯子打被破。\nĐáp án: 杯子被打破了。\nGiải thích: thiếu 了\n' +
+    '#CÂU 4 | Điền từ\nĐề: 他____老师批评了。\nA: 被\nB: 被\nC: 對\nGiải thích: g\n```\nChúc thầy cô dạy tốt!';
+  const ar = F.parseAiText(ai), aerrs = ar.issues.filter(i => i.level === 'err');
+  assert.strictEqual(ar.lesson.n, 18); assert.strictEqual(ar.lesson.name, '被字句');
+  assert.deepStrictEqual(ar.lesson.tips, ['被 đứng trước người làm']); assert.deepStrictEqual(ar.lesson.forms, { bei: 'A + 被 + B + V' });
+  const [a1, a2, a3, a4] = ar.lesson.qs;
+  assert.deepStrictEqual(a1.o, ['被', '把', '在', '从'], 'A: B: C: D: trên một dòng');
+  assert.strictEqual(a1.k, undefined, 'dạng do AI ghi ở dòng #CÂU quyết định');
+  assert.strictEqual(a1.src, 'GT tr.45'); assert.strictEqual(a1.f, 'bei'); assert.strictEqual(a1.e, 'Bị động dùng 被, người làm đứng sau.', 'dòng nối tiếp');
+  assert.deepStrictEqual(a2.alts, [], '"Cách khác: không có" bỏ qua'); assert.strictEqual(a2.t, 'order');
+  assert.strictEqual(a3.k, 'Sửa câu sai'); assert.strictEqual(a3.s, '杯子被打破。'); assert.strictEqual(a3.a, 0, 'đáp án ghi bằng chữ');
+  assert.ok(a4.bad, 'câu 4 có lỗi');
+  assert.ok(aerrs.every(i => i.where === 'Câu 4'), 'lỗi ghi theo số câu của AI: ' + JSON.stringify(aerrs));
+  assert.ok(aerrs.some(i => /Thiếu lựa chọn D/.test(i.msg)) && aerrs.some(i => /Đáp án/.test(i.msg)));
+  assert.ok(ar.issues.some(i => i.level === 'warn' && i.where === 'Câu 4' && /phồn thể/.test(i.msg)));
+  assert.ok(/Câu 4: Thiếu lựa chọn D/.test(P.buildFixMsg(aerrs)), 'tin nhắn gửi lại AI');
+  assert.ok(/#CÂU 2, #CÂU 4/.test(P.buildReplaceMsg([2, 4], 'dễ')));
+  assert.strictEqual(F.parseAiText('xin chào').lesson, null, 'không có #CÂU');
+  assert.ok(F.parseAiText('#CÂU 1 | Trắc nghiệm\nĐề: x').issues.some(i => i.where === '#BÀI'), 'thiếu #BÀI');
+  // ghép: câu 4 thay, câu 9 thêm vào cuối
+  const m = F.mergeAiText(ai, '```\n#CÂU 4 | Điền từ\nĐề: 他____老师批评了。\nA: 被\nB: 把\nC: 对\nD: 在\nĐáp án: A\nGiải thích: g\n#CÂU 9 | Trắc nghiệm\nĐề: 哪个对？\nA: 1\nB: 2\nC: 3\nD: 4\nĐáp án: B\nGiải thích: g\n```');
+  assert.deepStrictEqual([m.replaced, m.added], [1, 1]);
+  const mr = F.parseAiText(m.text);
+  assert.ok(!mr.issues.some(i => i.level === 'err'), 'ghép xong hết lỗi'); assert.deepStrictEqual(mr.lesson.qs.map(q => q.num), [1, 2, 3, 4, 9]);
+  // bài có sẵn -> chữ -> đọc lại: giữ nguyên (để "Nhờ AI rà")
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  for (const n of [16, 17]) {
+    const c = { LESSONS: {} }; c.window = c; vm.createContext(c);
+    for (const f of ['js/data/helpers.js', 'js/data/lesson' + n + '.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), c);
+    const L = JSON.parse(JSON.stringify(c.LESSONS[n])); L.n = n;
+    const back = F.parseAiText(F.lessonToText(L));
+    assert.ok(!back.issues.some(i => i.level === 'err'), 'bài ' + n + ' đọc lại không lỗi');
+    const norm = q => JSON.stringify({ ...q, alts: q.alts && q.alts.length ? q.alts : undefined, row: undefined, bad: undefined, num: undefined });
+    assert.deepStrictEqual(back.lesson.qs.map(norm), L.qs.map(norm), 'bài ' + n + ' giữ nguyên câu hỏi');
+    assert.deepStrictEqual(back.lesson.tips, L.tips); assert.deepStrictEqual(back.lesson.forms, L.forms);
+  }
+  assert.ok(F.parseWorkbook(book([MC], { name: 'x'.repeat(41) })).issues.some(i => /tối đa 40/.test(i.msg)), 'tên bài quá dài');
+
   console.log('Bài tập từ Excel: tất cả bài test đạt');
 })().catch(e => { console.error('Bài tập từ Excel FAIL:', e.message); console.error(e.stack.split('\n').slice(1, 3).join('\n')); process.exit(1); });

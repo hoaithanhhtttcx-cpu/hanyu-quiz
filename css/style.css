@@ -333,3 +333,29 @@ label.btn{cursor:pointer;text-align:center}
 .impBtns{gap:8px;flex-wrap:wrap;margin-top:14px}
 .impBtns .btn{flex:none;width:auto}
 .lessonTools .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;box-sizing:border-box;margin:0}
+/* Soạn bằng AI (js/ai-admin.js) */
+.aiPanel{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--soft)}
+.aiHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.aiHead h3{margin:0}
+.aiHead .btn{flex:none;width:auto}
+.aiStep{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.aiStep h4{margin:0 0 8px;color:var(--red)}
+.aiGrid{display:grid;grid-template-columns:1fr 2fr;gap:8px 12px}
+.aiGrid.four{grid-template-columns:repeat(4,1fr)}
+.aiGrid.even{grid-template-columns:1fr 1fr}
+@media (max-width:560px){.aiGrid,.aiGrid.even{grid-template-columns:1fr}.aiGrid.four{grid-template-columns:1fr 1fr}}
+.aiField{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.aiField.wide{margin-top:8px}
+.aiField span{color:var(--mute);font-weight:600}
+.aiField input[type=number],.aiField input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:8px 12px;box-sizing:border-box}
+.aiArea{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:10px 12px;resize:vertical}
+.aiArea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+.aiSub{margin:10px 0 4px}
+.aiRow{gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+.aiRow .btn{flex:none;width:auto}
+.aiPre{white-space:pre-wrap;font-size:13px;max-height:320px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0 0}
+.aiPeek summary{cursor:pointer;color:var(--mute);font-size:14px}
+.aiMsg{margin-top:8px;font-weight:600}
+.aiTools{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.aiBox{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.aiPick{width:20px;height:20px;flex:none;align-self:center;accent-color:var(--red)}

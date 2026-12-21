@@ -309,6 +309,8 @@ Mọi câu hỏi do người soạn tự viết dựa trên điểm ngữ pháp 
 
 Trang giáo viên → tab **Bài học** → **⬇ File mẫu**, điền trong Excel (trang "📖 Hướng dẫn" có cách điền), rồi **⬆ Tải bài lên** (hoặc kéo file vào). Web báo lỗi theo số dòng, cho xem thử từng câu, bấm **Xuất bản** mới có hiệu lực. Mỗi bài có **Tải về để sửa**, **Bản trước** (giữ 5 bản), **Xoá** (chỉ quản trị). Bài tải lên lưu trong Redis và thay bài cùng số trong `js/data/`. File mẫu dựng lại bằng `python3 scripts/make-template.py 16 mau/mau-soan-bai.xlsx`.
 
+**Soạn bằng AI:** tab Bài học → **🤖 Soạn bằng AI**: điền số bài, tên bài, điểm ngữ pháp, số câu → **Sao chép lời nhắn** → dán vào ChatGPT / Gemini / Claude kèm giáo trình, slide → dán câu trả lời của AI về ô 3 → **Kiểm tra** (cùng luật với file Excel, lỗi ghi theo "Câu N"). Có nút sao chép lỗi để gửi lại AI, đánh dấu câu chưa ưng để nhờ AI soạn lại, ô ghép phần AI sửa, tải về file Excel, Xuất bản (kèm file Excel dựng từ bài). Mỗi bài có **🤖 Nhờ AI rà** (sao chép lời nhắn duyệt bài như giáo viên khó tính). File Excel có trang "🤖 Soạn bằng AI" chứa cùng lời nhắn và cột "Nguồn" (trang giáo trình / slide). Lời nhắn: `js/ai-prompt.js`; đọc chữ AI, ghép, ghi file Excel: `js/lesson-format.js`; giao diện: `js/ai-admin.js`.
+
 ## Việc còn lại
 
 - Gắn nhãn mức độ khó cho từng câu và cho chọn mức khi chơi (xem `docs/DIFFICULTY.md`).
